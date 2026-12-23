@@ -78,9 +78,13 @@ def match_records(rec_a: Dict[str, Any], rec_b: Dict[str, Any]) -> Dict[str, Any
 
     score = round(weighted_sum / total_weight, 4) if total_weight > 0 else 0.0
 
-    if score >= 0.80:
+    id_matched = bool(id_a and id_b and id_a == id_b)
+    id_conflicted = bool(id_a and id_b and id_a != id_b)
+    dob_conflicted = bool(dob_a and dob_b and dob_a != dob_b)
+
+    if score >= 0.80 and not (id_conflicted or dob_conflicted):
         decision = "LIKELY_DUPLICATE"
-    elif score >= 0.50:
+    elif score >= 0.50 or (id_matched and (dob_conflicted or ph_a != ph_b)):
         decision = "REVIEW_CONFLICT"
     else:
         decision = "DISTINCT"
@@ -122,13 +126,3 @@ def evaluate_pairs(
         "fp": fp,
         "fn": fn,
     }
-
-    has_id_match = "Exact ID match" in reasons
-    has_conflict = ("DOB conflict" in reasons) or ("ID mismatch" in reasons)
-
-    if score >= 0.80 and not has_conflict:
-        decision = "LIKELY_DUPLICATE"
-    elif score >= 0.50 or (has_id_match and has_conflict):
-        decision = "REVIEW_CONFLICT"
-    else:
-        decision = "DISTINCT"
