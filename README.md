@@ -16,14 +16,31 @@ Backend request flow: routes → controllers → services → repositories. Keep
 ## Local setup
 
 1. Use Node.js 20 or newer.
-2. Set `DATABASE_URL` and `JWT_SECRET` in the ignored `backend/.env` file. Keep credentials out of tracked files.
-3. Install packages: `npm install`.
+2. Copy `.env.example` to `backend/.env` and set `DATABASE_URL`, `JWT_SECRET`, and `PORT`. Keep credentials out of tracked files.
+3. Install packages: `npm ci` (or `npm install` when updating dependencies).
 4. Apply the supplied `database/schema.sql` once in the Supabase SQL Editor.
 5. Run `npm run dev`; Vite is at `http://localhost:5173`, with `/api` and Socket.IO proxied to Express on port 3000.
 6. Check `http://localhost:3000/api/health`. The initial response is `{ "ok": true }`.
-7. Build and run the single production service with `npm run build` then `npm start`.
+7. Build with `npm run build`, then run `npm start` with `NODE_ENV=production` to serve the frontend, REST API, and Socket.IO from the same Express origin.
 
-Root scripts are `dev`, `build`, `start`, `seed`, and `test`. Seed implementation and the demo login list will be added after the initial setup step. `npm test` runs the initial backend checks.
+Root scripts are `dev`, `build`, `start`, `seed`, and `test`. `npm test` runs the available checks.
+
+## Seed data and demo logins
+
+Apply `database/schema.sql` once to the target PostgreSQL database before seeding. The seed uses stable simulated fixture IDs and upserts only those rows; the demo reset endpoint never truncates unrelated data.
+
+`npm run seed` reads `DATABASE_URL` from `backend/.env` and is disabled by default. To run it against a loopback-only test database, explicitly set `CARESYNAPSE_ALLOW_SEED=true`. A non-loopback database additionally requires `CARESYNAPSE_ALLOW_REMOTE_SEED=true`; verify the target carefully before opting in. Do not run seeding against a shared database without authorization.
+
+All four simulated accounts use password `123`:
+
+| Role | Name | Email |
+|---|---|---|
+| Admin | Simulated Administrator | `admin@caresynapse.invalid` |
+| Doctor | Dr. Samira Noor (SIMULATED) | `doctor@caresynapse.invalid` |
+| Driver | Kamal Hossain (SIMULATED) | `driver@caresynapse.invalid` |
+| Patient | Rahima Akter (SIMULATED) | `patient@caresynapse.invalid` |
+
+Seeded data and UI must be labeled simulated. CareSynapse does not provide diagnoses.
 
 Swagger UI is at `/api/docs`; the backend-only OpenAPI document is at `/api/openapi.yaml`.
 

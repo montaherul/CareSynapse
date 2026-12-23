@@ -1,7 +1,33 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { registerHooks } from 'node:module';
 import { after, before, test } from 'node:test';
 import { createServer } from 'node:http';
-import app from '../src/app.js';
+
+const originalJwtSecret = process.env.JWT_SECRET;
+const originalDatabaseUrl = process.env.DATABASE_URL;
+process.env.JWT_SECRET = randomBytes(32).toString('hex');
+process.env.DATABASE_URL = 'postgresql://test-only.invalid/caresynapse_test';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'dotenv') {
+      return {
+        url: 'data:text/javascript,export function config() {}; export default { config() {} };',
+        shortCircuit: true
+      };
+    }
+    if (specifier === 'pg') {
+      return {
+        url: new URL('./support/fakeDatabase.js', import.meta.url).href,
+        shortCircuit: true
+      };
+    }
+    return nextResolve(specifier, context);
+  }
+});
+
+const { default: app } = await import('../src/app.js');
 
 const server = createServer(app);
 let baseUrl;
@@ -13,6 +39,10 @@ before(async () => {
 
 after(async () => {
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = originalJwtSecret;
+  if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = originalDatabaseUrl;
 });
 
 test('health endpoint returns the initial service status', async () => {

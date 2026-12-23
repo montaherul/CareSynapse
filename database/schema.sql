@@ -1,6 +1,6 @@
 -- CareSynapse — PostgreSQL schema (Supabase)
 -- Simulated hackathon network: 4 facilities, seeded role accounts.
--- Run once, then run the seed. Demo reset = truncate + reseed.
+-- Apply once, then run the seed. Demo reset upserts deterministic fixture rows only.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
