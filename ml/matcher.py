@@ -122,3 +122,13 @@ def evaluate_pairs(
         "fp": fp,
         "fn": fn,
     }
+
+    has_id_match = "Exact ID match" in reasons
+    has_conflict = ("DOB conflict" in reasons) or ("ID mismatch" in reasons)
+
+    if score >= 0.80 and not has_conflict:
+        decision = "LIKELY_DUPLICATE"
+    elif score >= 0.50 or (has_id_match and has_conflict):
+        decision = "REVIEW_CONFLICT"
+    else:
+        decision = "DISTINCT"
