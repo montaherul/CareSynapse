@@ -27,6 +27,12 @@ Root scripts are `dev`, `build`, `start`, `seed`, and `test`. Seed implementatio
 
 Swagger UI is at `/api/docs`; the backend-only OpenAPI document is at `/api/openapi.yaml`.
 
+## Live deployment
+
+- App: <https://caresynapse.onrender.com/>
+- Backend health: <https://caresynapse.onrender.com/api/health> (`{"ok":true}`)
+- Swagger UI: <https://caresynapse.onrender.com/api/docs>
+
 ## Deploy shape
 
-The Render Blueprint uses one Node web service: Express serves the built React app, `/api`, and Socket.IO from the same origin. Set `DATABASE_URL` and `JWT_SECRET` in the Render environment. Supabase PostgreSQL remains the only database.
+The Render Blueprint uses one Node web service. Express serves the built React frontend at `/`, REST endpoints under `/api`, and Socket.IO from the same origin. Set `DATABASE_URL` and `JWT_SECRET` in the Render environment. Supabase PostgreSQL remains the only database.
