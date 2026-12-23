@@ -1,0 +1,37 @@
+openapi: 3.1.0
+info:
+  title: CareSynapse API
+  version: 0.1.0
+  description: |
+    Backend API contract for the CareSynapse demo. Express also serves the React
+    frontend and Socket.IO connection. Feature endpoints will be documented as
+    they are implemented; only the initial health endpoint exists in this setup.
+servers:
+  - url: /
+    description: Current CareSynapse service
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Check service health
+      tags:
+        - System
+      responses:
+        '200':
+          description: The backend process is responding.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                ok: true
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          const: true
