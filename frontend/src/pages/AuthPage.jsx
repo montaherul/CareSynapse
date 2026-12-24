@@ -10,7 +10,8 @@ import {
   Stethoscope,
   UserRound,
 } from 'lucide-react'
-import { authenticate, registerPatient } from '../services/auth'
+import { useSession } from '../context/SessionContext.jsx'
+import { getDefaultRoute } from '../components/ProtectedRoute.jsx'
 
 const ROLE_OPTIONS = [
   { id: 'patient', label: 'Patient', icon: UserRound },
@@ -19,11 +20,9 @@ const ROLE_OPTIONS = [
   { id: 'admin', label: 'Admin', icon: ShieldCheck },
 ]
 
-const SESSION_KEY = 'caresynapse_user'
-const TOKEN_KEY = 'caresynapse_token'
-
 export default function AuthPage() {
   const navigate = useNavigate()
+  const { login } = useSession()
   const [mode, setMode] = useState('login')
   const [role, setRole] = useState('patient')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
@@ -41,12 +40,8 @@ export default function AuthPage() {
 
     setSubmitting(true)
     try {
-      const { token, user } = mode === 'register'
-        ? await registerPatient(form)
-        : await authenticate({ ...form, role })
-      localStorage.setItem(TOKEN_KEY, token)
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user))
-      navigate('/home')
+      const authenticatedUser = await login(form.email.trim(), form.password, role)
+      navigate(getDefaultRoute(authenticatedUser.role), { replace: true })
     } catch (loginError) {
       setError(loginError.message)
     } finally {

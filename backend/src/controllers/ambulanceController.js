@@ -1,5 +1,6 @@
 import {
   acceptAmbulance as acceptTrip,
+  getDriverOnline as getDriverOnlineStatus,
   getServiceError,
   listAmbulanceRequests as listRequests,
   requestAmbulance as createAmbulanceRequest,
@@ -48,6 +49,14 @@ export async function updateTripStatus(request, response) {
 export async function setDriverOnline(request, response) {
   try {
     return response.json(await toggleDriverOnline(request.user, request.body?.online));
+  } catch (error) {
+    return sendError(response, error);
+  }
+}
+
+export async function getDriverOnline(request, response) {
+  try {
+    return response.json(await getDriverOnlineStatus(request.user));
   } catch (error) {
     return sendError(response, error);
   }

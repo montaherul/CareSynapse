@@ -24,7 +24,7 @@ export function SessionProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function login(email, password) {
+  async function login(email, password, expectedRole) {
     setLoading(true);
     setError('');
 
@@ -40,6 +40,13 @@ export function SessionProvider({ children }) {
 
       sessionStorage.setItem(TOKEN_KEY, result.token);
       sessionStorage.setItem(USER_KEY, JSON.stringify(result.user));
+      if (expectedRole && result.user.role !== expectedRole) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(USER_KEY);
+        setToken(null);
+        setUser(null);
+        throw new Error(`This account is for ${result.user.role}. Select that role and try again.`);
+      }
       setToken(result.token);
       setUser(result.user);
       return result.user;
