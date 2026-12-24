@@ -372,6 +372,7 @@ export default function HomePage() {
 
   const handleLogout = () => {
     localStorage.removeItem('caresynapse_user')
+    localStorage.removeItem('caresynapse_token')
     navigate('/')
   }
 

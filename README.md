@@ -49,6 +49,7 @@ All four simulated accounts use password `123`:
 | Patient | Rahima Akter (SIMULATED) | `patient@caresynapse.invalid` |
 
 Seeded data and UI must be labeled simulated. CareSynapse does not provide diagnoses.
+The frontend signs in through `POST /api/auth/login`; account creation is not currently available.
 
 ## Backend API
 

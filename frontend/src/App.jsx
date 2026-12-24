@@ -5,7 +5,8 @@ import HomePage from './pages/HomePage'
 
 function ProtectedHome() {
   const user = localStorage.getItem('caresynapse_user')
-  if (!user) {
+  const token = localStorage.getItem('caresynapse_token')
+  if (!user || !token) {
     return <Navigate to="/" replace />
   }
   return <HomePage />

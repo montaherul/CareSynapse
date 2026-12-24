@@ -10,6 +10,7 @@ import {
   Stethoscope,
   UserRound,
 } from 'lucide-react'
+import { authenticate } from '../services/auth'
 
 const ROLE_OPTIONS = [
   { id: 'patient', label: 'Patient', icon: UserRound },
@@ -18,16 +19,8 @@ const ROLE_OPTIONS = [
   { id: 'admin', label: 'Admin', icon: ShieldCheck },
 ]
 
-const USERS_KEY = 'caresynapse_users'
 const SESSION_KEY = 'caresynapse_user'
-
-function getSavedUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || '[]')
-  } catch {
-    return []
-  }
-}
+const TOKEN_KEY = 'caresynapse_token'
 
 export default function AuthPage() {
   const navigate = useNavigate()
@@ -35,39 +28,28 @@ export default function AuthPage() {
   const [role, setRole] = useState('patient')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
-    const email = form.email.trim().toLowerCase()
-    const users = getSavedUsers()
-
     if (mode === 'register') {
-      const exists = users.find((u) => u.email === email && u.role === role)
-      if (exists) {
-        setError('An account already exists with this email and role. Please Sign In.')
-        return
-      }
-      const newUser = { name: form.name.trim(), email, password: form.password, role }
-      localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]))
-      localStorage.setItem(SESSION_KEY, JSON.stringify(newUser))
+      setError('Account creation is not available yet. Sign in with a seeded demo account.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const { token, user } = await authenticate({ ...form, role })
+      localStorage.setItem(TOKEN_KEY, token)
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user))
       navigate('/home')
-      return
+    } catch (loginError) {
+      setError(loginError.message)
+    } finally {
+      setSubmitting(false)
     }
-
-    const user = users.find((u) => u.email === email && u.role === role)
-    if (!user) {
-      setError('No account found for this email & role. Please create an account first.')
-      return
-    }
-    if (user.password !== form.password) {
-      setError('Incorrect password. Please try again.')
-      return
-    }
-
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user))
-    navigate('/home')
   }
 
   return (
@@ -199,7 +181,7 @@ export default function AuthPage() {
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder={`${role}@caresynapse.bd`}
+                    placeholder={`${role}@caresynapse.invalid`}
                     className="w-full rounded-2xl bg-card py-3 pl-10 pr-4 text-sm text-ink outline-none ring-1 ring-border-soft transition focus:ring-2 focus:ring-slate-lavender"
                   />
                 </div>
@@ -222,6 +204,10 @@ export default function AuthPage() {
                 </div>
               </div>
 
+              <p className="text-xs text-ink-muted">
+                Simulated demo login: {role}@caresynapse.invalid · password 123
+              </p>
+
               <AnimatePresence>
                 {error && (
                   <motion.div
@@ -239,9 +225,12 @@ export default function AuthPage() {
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.985 }}
                 type="submit"
+                disabled={submitting}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-espresso py-3.5 text-sm font-medium text-cream-soft shadow-sm transition hover:bg-espresso-soft"
               >
-                {mode === 'login'
+                {submitting
+                  ? 'Signing In…'
+                  : mode === 'login'
                   ? `Sign In as ${role.charAt(0).toUpperCase() + role.slice(1)}`
                   : `Create ${role.charAt(0).toUpperCase() + role.slice(1)} Account`}
                 <ArrowRight className="h-4 w-4" />
