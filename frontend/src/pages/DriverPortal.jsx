@@ -22,8 +22,11 @@ import {
   IdCard,
   ShieldCheck,
   Navigation,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useSession } from '../context/SessionContext.jsx';
+import useResponsiveSidebar from '../hooks/useResponsiveSidebar.js';
 import useAmbulanceSocket from '../hooks/useAmbulanceSocket.js';
 import {
   getDriverOnline,
@@ -145,6 +148,7 @@ function TripProgress({ status }) {
 
 export default function DriverPortal() {
   const { user, logout } = useSession() || {};
+  const { isDesktop, sidebarOpen, setSidebarOpen } = useResponsiveSidebar();
   const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
   const driverName = user?.name || user?.full_name || user?.email || 'Driver';
@@ -168,6 +172,9 @@ export default function DriverPortal() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [liveNotice, setLiveNotice] = useState('');
+  const closeSidebarOnMobile = () => {
+    if (!isDesktop) setSidebarOpen(false);
+  };
 
   const loadData = useCallback(async ({ silent = false } = {}) => {
     if (silent) setRefreshing(true);
@@ -306,9 +313,23 @@ export default function DriverPortal() {
   }[nextStatus];
 
   return (
-    <div className="min-h-screen bg-[#F4F1EB] text-[#1E1715] flex flex-col lg:flex-row">
+    <div className="flex min-h-screen bg-[#F4F1EB] text-[#1E1715]">
       {/* Left Sidebar (Matched to CareSynapse Design System) */}
-      <aside className="w-full lg:w-[270px] shrink-0 bg-[#FAF8F4] border-b lg:border-b-0 lg:border-r border-[#E5DFD6] p-5 lg:p-6 flex flex-col justify-between">
+      {sidebarOpen && !isDesktop && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-[#1E1715]/40 lg:hidden"
+        />
+      )}
+      <aside
+        aria-label="Driver navigation"
+        data-lenis-prevent
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-[270px] max-w-[85vw] shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain border-r border-[#E5DFD6] bg-[#FAF8F4] p-5 lg:p-6 transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
         <div className="space-y-6 lg:space-y-8">
           {/* Brand */}
           <div className="flex items-center justify-between lg:justify-start gap-3">
@@ -321,23 +342,18 @@ export default function DriverPortal() {
                   <span className="font-semibold">Care</span>
                   <span className="italic text-[#726F8C]">Synapse</span>
                 </div>
-                <p className="text-[10px] tracking-[0.2em] uppercase text-[#7D7069] mt-1">
+                <p className="text-[10px] tracking-[0.1em] uppercase text-[#7D7069] mt-1">
                   Driver Portal
                 </p>
               </div>
             </div>
-
             <button
               type="button"
-              onClick={handleToggleOnline}
-              disabled={togglingOnline}
-              className={`lg:hidden rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                online === true
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-[#EFEBE3] text-[#4A403B]'
-              }`}
+              aria-label="Close navigation menu"
+              onClick={() => setSidebarOpen(false)}
+              className="rounded-full p-2 text-[#4A403B] hover:bg-[#EFEBE3] lg:hidden"
             >
-              {togglingOnline ? '...' : online === true ? 'Online' : 'Offline'}
+              <X size={18} />
             </button>
           </div>
 
@@ -362,13 +378,13 @@ export default function DriverPortal() {
                 </h1>
               </div>
             </div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069] mt-3">
+            <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069] mt-3">
               Ambulance Dispatch · {online === true ? 'Available' : 'Unavailable'}
             </p>
           </div>
 
           {/* Navigation */}
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+          <nav className="flex flex-col gap-1.5">
             {SIDEBAR_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeNav === item.id;
@@ -376,7 +392,10 @@ export default function DriverPortal() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveNav(item.id)}
+                  onClick={() => {
+                    setActiveNav(item.id);
+                    closeSidebarOnMobile();
+                  }}
                   className={`shrink-0 lg:w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-full text-sm transition cursor-pointer ${
                     active
                       ? 'bg-[#8E8BA7] text-white font-medium shadow-sm'
@@ -403,9 +422,9 @@ export default function DriverPortal() {
         </div>
 
         {/* Bottom Availability Card */}
-        <div className="hidden lg:flex mt-8 rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-5 flex-col gap-4">
+        <div className="mt-8 rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-5 flex flex-col gap-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#C8C5DB]">
+            <p className="text-[10px] uppercase tracking-[0.08em] text-[#C8C5DB]">
               Availability
             </p>
             <p className="text-lg font-medium mt-1 leading-snug" style={serif}>
@@ -441,7 +460,16 @@ export default function DriverPortal() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Curved Espresso Top Navbar */}
         <header className="bg-[#1E1715] text-[#F4F1EB] px-4 lg:px-6 py-3 flex items-center justify-between gap-3 rounded-b-[24px] lg:rounded-bl-none lg:rounded-br-[28px] shadow-sm overflow-x-auto">
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#F4F1EB] hover:bg-white/20 lg:hidden"
+          >
+            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+          <div className="hidden items-center gap-1.5 shrink-0 sm:gap-2 lg:flex">
             {TOP_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeNav === tab.id;
@@ -449,7 +477,10 @@ export default function DriverPortal() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveNav(tab.id)}
+                  onClick={() => {
+                    setActiveNav(tab.id);
+                    closeSidebarOnMobile();
+                  }}
                   className={`relative shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm transition cursor-pointer ${
                     active ? 'text-[#1E1715] font-medium' : 'text-[#D6CFC9] hover:text-white'
                   }`}
@@ -553,7 +584,7 @@ export default function DriverPortal() {
                     <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                       Driver Overview
                     </h2>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                       Live Dispatch Summary · Real Backend Data
                     </p>
                   </div>
@@ -579,7 +610,7 @@ export default function DriverPortal() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#6B5F59]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">Available Requests</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">Available Requests</span>
                       <Radio size={16} className="text-[#8E8BA7]" />
                     </div>
                     <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
@@ -590,7 +621,7 @@ export default function DriverPortal() {
 
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#6B5F59]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">Active Trips</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">Active Trips</span>
                       <Navigation size={16} className="text-[#8E8BA7]" />
                     </div>
                     <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
@@ -601,7 +632,7 @@ export default function DriverPortal() {
 
                   <div className="rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#C8C5DB]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">Completed Trips</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">Completed Trips</span>
                       <CheckCircle2 size={16} />
                     </div>
                     <p className="text-4xl font-bold" style={serif}>
@@ -616,7 +647,7 @@ export default function DriverPortal() {
                   <div className="rounded-3xl bg-white border border-[#8E8BA7]/40 p-6 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069]">
+                        <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                           Current Active Trip
                         </p>
                         <h3 className="text-xl font-semibold text-[#1E1715] mt-0.5 break-all" style={serif}>
@@ -657,7 +688,7 @@ export default function DriverPortal() {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Available Requests
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     {openRequests.length} open request(s)
                   </p>
                 </div>
@@ -685,7 +716,7 @@ export default function DriverPortal() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069]">
+                            <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                               Request ID
                             </p>
                             <h3 className="text-lg font-semibold text-[#1E1715] break-all" style={serif}>
@@ -763,7 +794,7 @@ export default function DriverPortal() {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Active Trip
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     Manage Live Trip Status Transitions
                   </p>
                 </div>
@@ -782,7 +813,7 @@ export default function DriverPortal() {
                   <article className="rounded-3xl bg-white border border-[#8E8BA7]/40 p-6 space-y-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069]">
+                        <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                           Trip ID
                         </p>
                         <h3 className="text-2xl font-semibold text-[#1E1715] break-all" style={serif}>
@@ -887,7 +918,7 @@ export default function DriverPortal() {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Trip History
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     {tripHistory.length} previous trip(s)
                   </p>
                 </div>
@@ -952,7 +983,7 @@ export default function DriverPortal() {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Driver Profile
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     Authenticated Session Information
                   </p>
                 </div>

@@ -21,6 +21,13 @@ const ROLE_OPTIONS = [
   { id: 'admin', label: 'Admin', icon: ShieldCheck },
 ]
 
+const DEMO_ACCOUNTS = {
+  patient: { email: 'patient@caresynapse.invalid', password: '123' },
+  doctor: { email: 'doctor@caresynapse.invalid', password: '123' },
+  driver: { email: 'driver@caresynapse.invalid', password: '123' },
+  admin: { email: 'admin@caresynapse.invalid', password: '123' },
+}
+
 export default function AuthPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -61,6 +68,23 @@ export default function AuthPage() {
         ? await register({ ...form, role })
         : await login(form.email, form.password, role)
 
+      const destination =
+        location.state?.from?.pathname ||
+        getDefaultRoute(authenticatedUser.role)
+
+      navigate(destination, { replace: true })
+    } catch {
+      // SessionContext exposes the user-facing error.
+    }
+  }
+
+  const handleDemoLogin = async (demoRole) => {
+    clearError()
+    setRole(demoRole)
+
+    try {
+      const { email, password } = DEMO_ACCOUNTS[demoRole]
+      const authenticatedUser = await login(email, password, demoRole)
       const destination =
         location.state?.from?.pathname ||
         getDefaultRoute(authenticatedUser.role)
@@ -275,6 +299,37 @@ export default function AuthPage() {
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </form>
+
+            {mode === 'login' && (
+              <div className="mt-6 border-t border-border-soft pt-5">
+                <p className="font-subhead mb-1 text-xs uppercase tracking-[0.14em] text-ink-muted">
+                  One-click demo access
+                </p>
+                <p className="mb-3 text-xs text-ink-muted">
+                  Choose a simulated role to open its dashboard.
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {ROLE_OPTIONS.map(({ id, label, icon: Icon }) => (
+                    <motion.button
+                      key={id}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => handleDemoLogin(id)}
+                      disabled={loading}
+                      aria-label={`Enter ${label} demo`}
+                      className="flex items-center justify-center gap-1.5 rounded-2xl bg-card px-2 py-2.5 text-xs text-ink ring-1 ring-border-soft transition hover:bg-card-warm disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      {label}
+                    </motion.button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-ink-muted">
+                  Simulated accounts only; no real patient data.
+                </p>
+              </div>
+            )}
 
             <div className="mt-8 border-t border-border-soft pt-5">
               <p className="font-subhead mb-3 text-xs uppercase tracking-[0.14em] text-ink-muted">

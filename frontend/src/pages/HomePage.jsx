@@ -445,7 +445,8 @@ export default function HomePage({ user: sessionUser }) {
         animate={{ width: sidebarOpen ? 280 : 84 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         aria-label="Patient navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-border-soft bg-cream-soft p-5 transition-transform duration-300 lg:relative lg:inset-auto lg:z-auto lg:h-auto lg:translate-x-0 ${
+        data-lenis-prevent
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain border-r border-border-soft bg-cream-soft p-5 transition-transform duration-300 lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -473,7 +474,7 @@ export default function HomePage({ user: sessionUser }) {
                 >
                   Care<span className="font-semibold text-slate-lavender">Synapse</span>
                 </span>
-                <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.22em] text-ink-muted">
+                <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.1em] text-ink-muted">
                   Clinical Care
                 </span>
               </div>
@@ -494,7 +495,7 @@ export default function HomePage({ user: sessionUser }) {
                   {displayName}
                 </span>
               </h1>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                 {(user.role || 'Patient').toUpperCase()} Portal · Local Saved
               </p>
             </div>
@@ -567,7 +568,7 @@ export default function HomePage({ user: sessionUser }) {
 
           {sidebarOpen ? (
             <div className="rounded-3xl bg-espresso p-5 text-cream-soft">
-              <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cream/55">
+              <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-cream/55">
                 Session
               </p>
               <p className="font-subhead mt-1.5 text-lg leading-snug">
@@ -983,7 +984,7 @@ export default function HomePage({ user: sessionUser }) {
                   <h3 className="font-heading text-2xl font-bold text-ink">
                     Total Saved Records
                   </h3>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                     {uniqueHospitalsCount} Hospital(s) Tracked · Browser Storage
                   </p>
                   <p className="font-heading mt-4 text-6xl font-bold text-ink">
@@ -995,7 +996,7 @@ export default function HomePage({ user: sessionUser }) {
                   <h3 className="font-heading text-2xl font-bold text-ink">
                     Quick Action
                   </h3>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                     Organize Your History
                   </p>
                   <div className="mt-4 space-y-3">
@@ -1318,7 +1319,7 @@ export default function HomePage({ user: sessionUser }) {
                   <QRCodeSVG value="https://caresynapse.bd/share/CS-2026-9841" size={68} level="M" bgColor="transparent" fgColor="#2D241E" />
                 </div>
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-cream/55">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-cream/55">
                     Pass ID · Simulated
                   </p>
                   <p className="font-mono mt-1 text-sm font-medium">CS-2026-9841</p>

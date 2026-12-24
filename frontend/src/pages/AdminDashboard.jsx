@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../context/SessionContext.jsx'
+import useResponsiveSidebar from '../hooks/useResponsiveSidebar.js'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard,
@@ -22,6 +23,8 @@ import {
   Hospital,
   ChevronRight,
   Sliders,
+  Menu,
+  X,
 } from 'lucide-react'
 
 const SIDEBAR_ITEMS = [
@@ -146,6 +149,7 @@ const SHARED_TRIPS_KEY = 'caresynapse_live_ambulance_trips'
 export default function AdminDashboard({ user = {} }) {
   const navigate = useNavigate()
   const { logout } = useSession() || {}
+  const { isDesktop, sidebarOpen, setSidebarOpen } = useResponsiveSidebar()
   const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
   const displayName = user.name || 'Administrator'
   const initials = displayName
@@ -164,6 +168,9 @@ export default function AdminDashboard({ user = {} }) {
   const [autoApproveDrivers, setAutoApproveDrivers] = useState(false)
   const [maintenanceMode, setMaintenanceMode] = useState(false)
   const [liveTrips, setLiveTrips] = useState([])
+  const closeSidebarOnMobile = () => {
+    if (!isDesktop) setSidebarOpen(false)
+  }
 
   useEffect(() => {
     const loadTrips = () => {
@@ -236,12 +243,26 @@ export default function AdminDashboard({ user = {} }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F1EB] text-[#1E1715] flex flex-col lg:flex-row">
+    <div className="flex min-h-screen bg-[#F4F1EB] text-[#1E1715]">
       {/* Left Sidebar */}
-      <aside className="w-full lg:w-[270px] shrink-0 bg-[#FAF8F4] border-b lg:border-b-0 lg:border-r border-[#E5DFD6] p-6 flex flex-col justify-between">
+      {sidebarOpen && !isDesktop && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-[#1E1715]/40 lg:hidden"
+        />
+      )}
+      <aside
+        aria-label="Admin navigation"
+        data-lenis-prevent
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-[270px] max-w-[85vw] shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain border-r border-[#E5DFD6] bg-[#FAF8F4] p-6 transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
         <div className="space-y-8">
           {/* Brand */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="h-11 w-11 rounded-2xl bg-[#1E1715] flex items-center justify-center text-[#F4F1EB] shadow-sm">
               <ShieldCheck size={22} />
             </div>
@@ -250,10 +271,18 @@ export default function AdminDashboard({ user = {} }) {
                 <span className="font-semibold">Care</span>
                 <span className="italic text-[#726F8C]">Synapse</span>
               </div>
-              <p className="text-[10px] tracking-[0.2em] uppercase text-[#7D7069] mt-1">
+              <p className="text-[10px] tracking-[0.1em] uppercase text-[#7D7069] mt-1">
                 Admin Console
               </p>
             </div>
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setSidebarOpen(false)}
+              className="rounded-full p-2 text-[#4A403B] hover:bg-[#EFEBE3] lg:hidden"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* Greeting */}
@@ -263,7 +292,7 @@ export default function AdminDashboard({ user = {} }) {
               <br />
               <span className="italic font-normal">{displayName}</span>
             </h1>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069] mt-2">
+            <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069] mt-2">
               Admin Portal · System Live
             </p>
           </div>
@@ -276,7 +305,10 @@ export default function AdminDashboard({ user = {} }) {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveNav(item.id)}
+                  onClick={() => {
+                    setActiveNav(item.id)
+                    closeSidebarOnMobile()
+                  }}
                   className={`w-full flex items-center justify-between px-4 py-2.5 rounded-full text-sm transition cursor-pointer ${
                     active
                       ? 'bg-[#8E8BA7] text-white font-medium shadow-sm'
@@ -305,7 +337,7 @@ export default function AdminDashboard({ user = {} }) {
         {/* Bottom Admin Session Card */}
         <div className="mt-8 rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-5 space-y-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#C8C5DB]">
+            <p className="text-[10px] uppercase tracking-[0.08em] text-[#C8C5DB]">
               System Status
             </p>
             <p className="text-lg font-medium mt-1 leading-snug" style={serif}>
@@ -314,7 +346,10 @@ export default function AdminDashboard({ user = {} }) {
           </div>
           <div className="flex items-center justify-between gap-2">
             <button
-              onClick={() => setActiveNav('approvals')}
+              onClick={() => {
+                setActiveNav('approvals')
+                closeSidebarOnMobile()
+              }}
               className="rounded-full bg-[#8E8BA7] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#7D7A96] transition cursor-pointer"
             >
               Review KYC
@@ -333,15 +368,27 @@ export default function AdminDashboard({ user = {} }) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Curved Espresso Top Navbar */}
-        <header className="bg-[#1E1715] text-[#F4F1EB] px-6 py-3 flex flex-wrap items-center justify-between gap-4 rounded-b-[28px] lg:rounded-bl-none lg:rounded-br-[28px] shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
+        <header className="bg-[#1E1715] text-[#F4F1EB] px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-4 rounded-b-[28px] lg:rounded-bl-none lg:rounded-br-[28px] shadow-sm">
+          <button
+            type="button"
+            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#F4F1EB] hover:bg-white/20 lg:hidden"
+          >
+            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+          <div className="hidden items-center gap-2 lg:flex">
             {TOP_TABS.map((tab) => {
               const Icon = tab.icon
               const active = activeNav === tab.id
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveNav(tab.id)}
+                  onClick={() => {
+                    setActiveNav(tab.id)
+                    closeSidebarOnMobile()
+                  }}
                   className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition cursor-pointer ${
                     active ? 'text-[#1E1715] font-medium' : 'text-[#D6CFC9] hover:text-white'
                   }`}
@@ -391,7 +438,7 @@ export default function AdminDashboard({ user = {} }) {
                     <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                       Platform Overview
                     </h2>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                       CareSynapse Operations · Real-Time Snapshot
                     </p>
                   </div>
@@ -408,7 +455,7 @@ export default function AdminDashboard({ user = {} }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#6B5F59]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">Total Users</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">Total Users</span>
                       <Users size={16} className="text-[#8E8BA7]" />
                     </div>
                     <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
@@ -419,7 +466,7 @@ export default function AdminDashboard({ user = {} }) {
 
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#6B5F59]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">KYC Queue</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">KYC Queue</span>
                       <UserCheck size={16} className="text-[#8E8BA7]" />
                     </div>
                     <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
@@ -430,7 +477,7 @@ export default function AdminDashboard({ user = {} }) {
 
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#6B5F59]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">Active Trips</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">Active Trips</span>
                       <Ambulance size={16} className="text-[#8E8BA7]" />
                     </div>
                     <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
@@ -441,7 +488,7 @@ export default function AdminDashboard({ user = {} }) {
 
                   <div className="rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-6 space-y-2">
                     <div className="flex items-center justify-between text-[#C8C5DB]">
-                      <span className="text-[11px] uppercase tracking-[0.16em]">API Status</span>
+                      <span className="text-[11px] uppercase tracking-[0.08em]">API Status</span>
                       <Activity size={16} />
                     </div>
                     <p className="text-4xl font-bold" style={serif}>
@@ -490,7 +537,7 @@ export default function AdminDashboard({ user = {} }) {
                       <h3 className="text-2xl font-semibold text-[#1E1715]" style={serif}>
                         Quick Actions
                       </h3>
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069]">
+                      <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                         Manage Operations
                       </p>
                     </div>
@@ -552,7 +599,7 @@ export default function AdminDashboard({ user = {} }) {
                     <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                       User Directory
                     </h2>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                       {filteredUsers.length} Account(s) Found
                     </p>
                   </div>
@@ -582,7 +629,7 @@ export default function AdminDashboard({ user = {} }) {
 
                 <div className="rounded-3xl bg-white border border-[#E5DFD6] overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-[#FAF8F4] border-b border-[#E5DFD6] text-[11px] uppercase tracking-[0.16em] text-[#6B5F59]">
+                    <thead className="bg-[#FAF8F4] border-b border-[#E5DFD6] text-[11px] uppercase tracking-[0.08em] text-[#6B5F59]">
                       <tr>
                         <th className="px-6 py-4">User</th>
                         <th className="px-6 py-4">Role</th>
@@ -648,7 +695,7 @@ export default function AdminDashboard({ user = {} }) {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Verifications & KYC Queue
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     Review Doctor BM&DC & Driver Licenses
                   </p>
                 </div>
@@ -717,7 +764,7 @@ export default function AdminDashboard({ user = {} }) {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Ambulance Fleet Monitor
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     Synced Live With Patient Dispatch Portal
                   </p>
                 </div>
@@ -778,7 +825,7 @@ export default function AdminDashboard({ user = {} }) {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     System & Audit Logs
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     Security, Dispatch & Approval Events
                   </p>
                 </div>
@@ -826,7 +873,7 @@ export default function AdminDashboard({ user = {} }) {
                   <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
                     Admin Settings
                   </h2>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
                     Platform Controls & Preferences
                   </p>
                 </div>

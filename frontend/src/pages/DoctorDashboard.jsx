@@ -201,7 +201,8 @@ export default function DoctorDashboard({ user }) {
       )}
       <aside
         aria-label="Doctor navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-border-soft bg-card/80 transition-all duration-300 lg:static lg:z-auto lg:h-auto lg:translate-x-0 ${
+        data-lenis-prevent
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain border-r border-border-soft bg-card/80 transition-all duration-300 lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 ${
           sidebarOpen ? 'w-64 translate-x-0 p-6' : 'w-20 -translate-x-full p-4 lg:translate-x-0'
         }`}
       >
@@ -226,7 +227,7 @@ export default function DoctorDashboard({ user }) {
                 >
                   Care<span className="font-semibold text-slate-lavender">Synapse</span>
                 </span>
-                <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.22em] text-ink-muted">
+                <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.1em] text-ink-muted">
                   Clinical Care
                 </span>
               </div>
@@ -241,7 +242,7 @@ export default function DoctorDashboard({ user }) {
                   {displayName}
                 </span>
               </h1>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                 Doctor Portal · Local Saved
               </p>
             </div>
@@ -439,7 +440,7 @@ export default function DoctorDashboard({ user }) {
               <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div className="rounded-[32px] bg-card p-6 ring-1 ring-border-soft">
                   <p className="font-heading text-2xl font-bold text-ink">Total Approved Reports</p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                     {patients.length} patient(s) connected · Browser storage
                   </p>
                   <p className="font-heading mt-5 text-5xl font-bold text-ink">{approvedCount}</p>
@@ -447,7 +448,7 @@ export default function DoctorDashboard({ user }) {
 
                 <div className="rounded-[32px] bg-card p-6 ring-1 ring-border-soft">
                   <p className="font-heading text-2xl font-bold italic text-ink">Quick Action</p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                     Verify & review
                   </p>
                   <button
@@ -704,7 +705,7 @@ export default function DoctorDashboard({ user }) {
           >
             <div className="flex items-start justify-between">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-lavender">
+                <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-lavender">
                   Doctor Profile
                 </p>
                 <h3 className="font-heading mt-1 text-2xl font-bold text-ink">{displayName}</h3>
