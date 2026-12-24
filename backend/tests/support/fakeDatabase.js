@@ -65,6 +65,17 @@ export class Pool {
     const statement = sql.replace(/\s+/g, ' ').trim();
     const normalized = statement.toLowerCase();
 
+    if (
+      normalized.includes(' from users ') &&
+      normalized.includes('where patient_id = $1') &&
+      normalized.includes("role = 'patient'")
+    ) {
+      const user = users.find((candidate) =>
+        candidate.role === 'patient' && candidate.patient_id === values[0]
+      );
+      return { rows: user ? [{ id: user.id }] : [], rowCount: user ? 1 : 0 };
+    }
+
     if (normalized.startsWith('insert into patients (full_name')) {
       const patient = {
         id: randomUUID(),
@@ -75,14 +86,18 @@ export class Pool {
         nid_masked: null,
         blood_group: null,
         source_facility_id: null,
-        completeness_score: Number(values[1]),
+        completeness_score: Number(values[1] ?? 0),
         created_at: new Date().toISOString()
       };
       patients.push(patient);
       return { rows: [{ id: patient.id }], rowCount: 1 };
     }
 
-    if (normalized.startsWith('insert into users (name, email')) {
+    if (
+      normalized.startsWith('insert into users (') &&
+      normalized.includes('patient_id') &&
+      normalized.includes("'patient'")
+    ) {
       const [name, email, passwordHash, patientId] = values;
       if (users.some((candidate) => candidate.email === email)) {
         const error = new Error('duplicate key value violates unique constraint');

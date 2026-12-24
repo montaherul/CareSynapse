@@ -14,3 +14,19 @@ export function emitEvent(event, payload) {
     // Realtime is best-effort; never fail a committed request because of it.
   }
 }
+
+export function emitEventToRooms(event, payload, rooms = []) {
+  if (!emitter || typeof emitter.to !== 'function') return;
+  if (!Array.isArray(rooms) || rooms.length === 0) return;
+  try {
+    const validRooms = [...new Set(rooms.filter((room) =>
+      typeof room === 'string' && room.trim().length > 0
+    ))];
+    if (validRooms.length === 0) return;
+    for (const room of validRooms) {
+      emitter.to(room).emit(event, payload);
+    }
+  } catch {
+    // Realtime is best-effort; never fail a committed request because of it.
+  }
+}

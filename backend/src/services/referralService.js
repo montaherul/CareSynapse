@@ -2,7 +2,7 @@ import { evaluateAndForecast } from '../../../ai/forecast.js';
 import { rankHospitals } from '../../../ai/ranking.js';
 import { auditServiceAction } from '../middleware/audit.js';
 import { listFacilities, getFacilityById, listResourcesByFacility } from '../repositories/capacityRepository.js';
-import { getPatientForUser } from '../repositories/patientsRepository.js';
+import { getPatientForUser, getPatientUserId } from '../repositories/patientsRepository.js';
 import {
   acceptReferralWithBedHold,
   countQueueLength,
@@ -15,7 +15,7 @@ import {
   releaseExpiredHolds
 } from '../repositories/referralsRepository.js';
 import { listSchedulesForFacility } from '../repositories/schedulesRepository.js';
-import { emitEvent } from '../sockets/emitter.js';
+import { emitEventToRooms } from '../sockets/emitter.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESOURCE_TYPES = new Set(['bed', 'icu', 'oxygen', 'hdu']);
@@ -188,8 +188,13 @@ export async function createReferral(user, input) {
       rankScore: chosen.total_score
     }
   });
-  emitEvent('referral:updated', { referral });
-  emitEvent('capacity:updated', { facilityId: chosen.hospital_id });
+  const patientUserId = await getPatientUserId(patientId);
+  emitEventToRooms(
+    'referral:updated',
+    { referral: { id: referral.id, status: referral.status, to_facility_id: referral.to_facility_id, hold_expires_at: referral.hold_expires_at } },
+    ['role:doctor', 'role:admin', ...(patientUserId ? [`user:${patientUserId}`] : [])]
+  );
+  emitEventToRooms('capacity:updated', { facilityId: chosen.hospital_id }, ['role:doctor', 'role:admin', 'role:patient']);
   return referral;
 }
 
@@ -309,8 +314,13 @@ export async function acceptReferral(user, id, input = {}) {
       holdMinutes
     }
   });
-  emitEvent('referral:updated', { referral: result.referral });
-  emitEvent('capacity:updated', { facilityId: referral.to_facility_id });
+  const patientUserId = await getPatientUserId(referral.patient_id);
+  emitEventToRooms(
+    'referral:updated',
+    { referral: { id: result.referral.id, status: result.referral.status, to_facility_id: result.referral.to_facility_id, hold_expires_at: result.referral.hold_expires_at } },
+    ['role:doctor', 'role:admin', ...(patientUserId ? [`user:${patientUserId}`] : [])]
+  );
+  emitEventToRooms('capacity:updated', { facilityId: referral.to_facility_id }, ['role:doctor', 'role:admin', 'role:patient']);
   return result.referral;
 }
 
@@ -347,7 +357,12 @@ export async function declineReferral(user, id, input = {}) {
     entityId: id,
     details: { reason }
   });
-  emitEvent('referral:updated', { referral });
+  const patientUserId = await getPatientUserId(existing.patient_id);
+  emitEventToRooms(
+    'referral:updated',
+    { referral: { id: referral.id, status: referral.status, to_facility_id: referral.to_facility_id, hold_expires_at: referral.hold_expires_at } },
+    ['role:doctor', 'role:admin', ...(patientUserId ? [`user:${patientUserId}`] : [])]
+  );
   return referral;
 }
 

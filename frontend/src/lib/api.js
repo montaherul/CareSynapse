@@ -1,6 +1,16 @@
 export async function apiFetch(path, options = {}) {
-  const token = localStorage.getItem('caresynapse_token');
-  const response = await fetch(`/api${path}`, {
+  const token = sessionStorage.getItem('caresynapse-token');
+  const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+  let baseUrl = '';
+
+  if (configuredBaseUrl) {
+    baseUrl = configuredBaseUrl.replace(/\/+$/, '');
+    if (!baseUrl.endsWith('/api')) baseUrl = `${baseUrl}/api`;
+  } else {
+    baseUrl = '/api';
+  }
+
+  const response = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),

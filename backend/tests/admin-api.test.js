@@ -95,8 +95,12 @@ before(async () => {
     ]
   });
   setSocketEmitter({
-    emit(event, payload) {
-      socketEvents.push({ event, payload });
+    to(room) {
+      return {
+        emit(event, payload) {
+          socketEvents.push({ room, event, payload });
+        }
+      };
     }
   });
 
@@ -228,8 +232,12 @@ test('only pending links transition and realtime emits follow successful updates
   });
   assert.equal(confirmResponse.status, 200);
   assert.equal((await confirmResponse.json()).status, 'confirmed');
-  assert.equal(socketEvents.length, 1);
-  assert.equal(socketEvents[0].event, 'patient-links:updated');
+  assert.equal(socketEvents.length, 2);
+  assert.ok(socketEvents.every((entry) => entry.event === 'patient-links:updated'));
+  assert.deepEqual(
+    socketEvents.map((entry) => entry.room).sort(),
+    ['role:admin', 'role:doctor']
+  );
   const doctor = users.find((user) => user.role === 'doctor');
   assert.ok(getAdminAuditLogs().some((entry) =>
     entry.actor_id === doctor.id &&
@@ -245,7 +253,7 @@ test('only pending links transition and realtime emits follow successful updates
   });
   assert.equal(repeated.status, 409);
   assert.deepEqual(Object.keys(await repeated.json()), ['error']);
-  assert.equal(socketEvents.length, 1);
+  assert.equal(socketEvents.length, 2);
 
   const rejectResponse = await fetch(`${baseUrl}/api/admin/patient-links/${links.rejectedId}/reject`, {
     method: 'POST',
@@ -253,7 +261,7 @@ test('only pending links transition and realtime emits follow successful updates
   });
   assert.equal(rejectResponse.status, 200);
   assert.equal((await rejectResponse.json()).status, 'rejected');
-  assert.equal(socketEvents.length, 2);
+  assert.equal(socketEvents.length, 4);
   assert.ok(getAdminAuditLogs().some((entry) =>
     entry.actor_id === doctor.id &&
     entry.action === 'link' &&
@@ -267,5 +275,5 @@ test('only pending links transition and realtime emits follow successful updates
     headers: authHeaders(doctorToken)
   });
   assert.equal(alreadyConfirmed.status, 409);
-  assert.equal(socketEvents.length, 2);
+  assert.equal(socketEvents.length, 4);
 });

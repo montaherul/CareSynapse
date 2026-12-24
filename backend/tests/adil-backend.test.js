@@ -21,12 +21,15 @@ registerHooks({
 });
 
 const { default: app } = await import('../src/app.js');
+const { setSocketEmitter } = await import('../src/sockets/emitter.js');
+const { getPatientUserId } = await import('../src/repositories/patientsRepository.js');
 const server = createServer(app);
 let baseUrl;
 let users;
 let credentials;
 let facilities;
 let resources;
+const socketEvents = [];
 
 const centralId = randomUUID();
 const districtId = randomUUID();
@@ -75,6 +78,15 @@ before(async () => {
     resources,
     schedules,
   });
+  setSocketEmitter({
+    to(room) {
+      return {
+        emit(event, payload) {
+          socketEvents.push({ room, event, payload });
+        }
+      };
+    }
+  });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -107,6 +119,20 @@ async function call(role, method, path, body) {
   });
   return { status: response.status, body: await response.json() };
 }
+
+function roomsFor(event) {
+  return socketEvents
+    .filter((entry) => entry.event === event)
+    .map((entry) => entry.room);
+}
+
+test('patient record mapping resolves authenticated user IDs and missing mappings remain null', async () => {
+  assert.equal(
+    await getPatientUserId(users.patient.patient_id),
+    users.patient.id
+  );
+  assert.equal(await getPatientUserId(randomUUID()), null);
+});
 
 test('capacity board, facility capacity and upcoming beds', async () => {
   const board = await call('doctor', 'GET', '/api/capacity-board');
@@ -149,6 +175,7 @@ test('doctor schedule conflict check with RBAC', async () => {
 });
 
 test('referral creation ranks hospitals; patient cannot create', async () => {
+  socketEvents.length = 0;
   const created = await call('doctor', 'POST', '/api/referrals', {
     patientId: users.patient.patient_id,
     fromFacilityId: upazilaId,
@@ -157,6 +184,12 @@ test('referral creation ranks hospitals; patient cannot create', async () => {
   assert.equal(created.body.status, 'requested');
   assert.equal(typeof created.body.rank_score, 'number');
   assert.ok(created.body.score_breakdown.specialty !== undefined);
+  const referralRooms = roomsFor('referral:updated');
+  assert.ok(referralRooms.includes('role:doctor'));
+  assert.ok(referralRooms.includes('role:admin'));
+  assert.ok(referralRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!referralRooms.includes(`user:${users.patient.patient_id}`));
+  assert.ok(!referralRooms.includes('role:patient'));
 
   const asPatient = await call('patient', 'POST', '/api/referrals', {
     patientId: users.patient.patient_id,
@@ -165,6 +198,7 @@ test('referral creation ranks hospitals; patient cannot create', async () => {
 });
 
 test('atomic bed hold: exactly one racer wins the last bed', async () => {
+  socketEvents.length = 0;
   const patientId = users.patient.patient_id;
   const make = async () => {
     const res = await call('doctor', 'POST', '/api/referrals', { patientId, toFacilityId: centralId });
@@ -177,6 +211,12 @@ test('atomic bed hold: exactly one racer wins the last bed', async () => {
   const accept1 = await call('doctor', 'POST', `/api/referrals/${first.id}/accept`, { version: 1 });
   assert.equal(accept1.status, 200);
   assert.equal(accept1.body.status, 'held');
+  const heldRooms = roomsFor('referral:updated');
+  assert.ok(heldRooms.includes('role:doctor'));
+  assert.ok(heldRooms.includes('role:admin'));
+  assert.ok(heldRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!heldRooms.includes(`user:${patientId}`));
+  assert.ok(!heldRooms.includes('role:patient'));
 
   const accept2 = await call('doctor', 'POST', `/api/referrals/${second.id}/accept`, { version: 1 });
   assert.equal(accept2.status, 409);
@@ -195,6 +235,7 @@ test('atomic bed hold: exactly one racer wins the last bed', async () => {
 });
 
 test('referral decline flow', async () => {
+  socketEvents.length = 0;
   const created = await call('doctor', 'POST', '/api/referrals', {
     patientId: users.patient.patient_id,
     toFacilityId: districtId,
@@ -204,16 +245,30 @@ test('referral decline flow', async () => {
   const declined = await call('doctor', 'POST', `/api/referrals/${created.body.id}/decline`, { reason: 'No suitable bed' });
   assert.equal(declined.status, 200);
   assert.equal(declined.body.status, 'declined');
+  const declineRooms = roomsFor('referral:updated');
+  assert.ok(declineRooms.includes('role:doctor'));
+  assert.ok(declineRooms.includes('role:admin'));
+  assert.ok(declineRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!declineRooms.includes(`user:${users.patient.patient_id}`));
+  assert.ok(!declineRooms.includes('role:patient'));
 
   const again = await call('doctor', 'POST', `/api/referrals/${created.body.id}/decline`, { reason: 'again' });
   assert.equal(again.status, 409);
 });
 
 test('ambulance flow: offline driver blocked, online accept and trip transitions', async () => {
+  socketEvents.length = 0;
   const created = await call('patient', 'POST', '/api/ambulance-requests', { pickupText: 'Home (SIMULATED)' });
   assert.equal(created.status, 201);
   assert.equal(created.body.status, 'requested');
   const requestId = created.body.id;
+  const createRooms = roomsFor('ambulance:updated');
+  assert.ok(createRooms.includes('role:driver'));
+  assert.ok(createRooms.includes('role:doctor'));
+  assert.ok(createRooms.includes('role:admin'));
+  assert.ok(createRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!createRooms.includes(`user:${users.patient.patient_id}`));
+  assert.ok(!createRooms.includes('role:patient'));
 
   const offlineAccept = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/accept`, {});
   assert.equal(offlineAccept.status, 403);
@@ -226,16 +281,96 @@ test('ambulance flow: offline driver blocked, online accept and trip transitions
   assert.equal(accepted.status, 200);
   assert.equal(accepted.body.status, 'accepted');
   assert.equal(accepted.body.driver_id, users.driver.id);
+  const acceptRooms = roomsFor('ambulance:updated');
+  assert.ok(acceptRooms.includes('role:driver'));
+  assert.ok(acceptRooms.includes('role:doctor'));
+  assert.ok(acceptRooms.includes('role:admin'));
+  assert.ok(acceptRooms.includes(`user:${users.driver.id}`));
+  assert.ok(acceptRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!acceptRooms.includes(`user:${users.patient.patient_id}`));
+  assert.ok(!acceptRooms.includes('role:patient'));
 
   const skip = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/status`, { status: 'reached' });
   assert.equal(skip.status, 409);
 
   for (const status of ['on_the_way', 'picked_up', 'reached']) {
+    socketEvents.length = 0;
     const step = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/status`, { status });
     assert.equal(step.status, 200);
     assert.equal(step.body.status, status);
+    const statusRooms = roomsFor('ambulance:updated');
+    assert.ok(statusRooms.includes('role:doctor'));
+    assert.ok(statusRooms.includes('role:admin'));
+    assert.ok(statusRooms.includes(`user:${users.driver.id}`));
+    assert.ok(statusRooms.includes(`user:${users.patient.id}`));
+    assert.ok(!statusRooms.includes(`user:${users.patient.patient_id}`));
+    assert.ok(!statusRooms.includes('role:driver'));
   }
 
   const doctorAccept = await call('doctor', 'POST', `/api/ambulance-requests/${requestId}/accept`, {});
   assert.equal(doctorAccept.status, 403);
+
+  socketEvents.length = 0;
+  const unassignedCancelRequest = await call('patient', 'POST', '/api/ambulance-requests', {
+    pickupText: 'Admin cancellation (SIMULATED)'
+  });
+  assert.equal(unassignedCancelRequest.status, 201);
+  socketEvents.length = 0;
+  const unassignedCancel = await call(
+    'admin',
+    'POST',
+    `/api/ambulance-requests/${unassignedCancelRequest.body.id}/status`,
+    { status: 'cancelled' }
+  );
+  assert.equal(unassignedCancel.status, 200);
+  const unassignedCancelRooms = roomsFor('ambulance:updated');
+  assert.ok(unassignedCancelRooms.includes('role:driver'));
+  assert.ok(unassignedCancelRooms.includes('role:doctor'));
+  assert.ok(unassignedCancelRooms.includes('role:admin'));
+  assert.ok(unassignedCancelRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!unassignedCancelRooms.includes(`user:${users.patient.patient_id}`));
+
+  const assignedCancelRequest = await call('patient', 'POST', '/api/ambulance-requests', {
+    pickupText: 'Assigned cancellation (SIMULATED)'
+  });
+  assert.equal(assignedCancelRequest.status, 201);
+  const assignedAccepted = await call(
+    'driver',
+    'POST',
+    `/api/ambulance-requests/${assignedCancelRequest.body.id}/accept`,
+    {}
+  );
+  assert.equal(assignedAccepted.status, 200);
+  socketEvents.length = 0;
+  const assignedCancel = await call(
+    'admin',
+    'POST',
+    `/api/ambulance-requests/${assignedCancelRequest.body.id}/status`,
+    { status: 'cancelled' }
+  );
+  assert.equal(assignedCancel.status, 200);
+  const assignedCancelRooms = roomsFor('ambulance:updated');
+  assert.ok(assignedCancelRooms.includes('role:doctor'));
+  assert.ok(assignedCancelRooms.includes('role:admin'));
+  assert.ok(assignedCancelRooms.includes(`user:${users.driver.id}`));
+  assert.ok(assignedCancelRooms.includes(`user:${users.patient.id}`));
+  assert.ok(!assignedCancelRooms.includes(`user:${users.patient.patient_id}`));
+  assert.ok(!assignedCancelRooms.includes('role:driver'));
+});
+
+test('missing patient mapping omits patient room and role fallback', async () => {
+  socketEvents.length = 0;
+  const missingPatientId = randomUUID();
+  const created = await call('doctor', 'POST', '/api/ambulance-requests', {
+    patientId: missingPatientId,
+    pickupText: 'Missing mapping (SIMULATED)'
+  });
+  assert.equal(created.status, 201);
+
+  const rooms = roomsFor('ambulance:updated');
+  assert.ok(rooms.includes('role:driver'));
+  assert.ok(rooms.includes('role:doctor'));
+  assert.ok(rooms.includes('role:admin'));
+  assert.ok(!rooms.includes(`user:${missingPatientId}`));
+  assert.ok(!rooms.includes('role:patient'));
 });
