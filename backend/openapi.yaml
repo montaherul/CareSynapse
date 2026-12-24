@@ -177,6 +177,126 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/ai/news2:
+    post:
+      operationId: scoreNews2
+      summary: Score NEWS2 from vitals (clinical rule, not a diagnosis)
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [vitals], properties: { vitals: { type: object, additionalProperties: true } } }
+      responses:
+        '200': { description: NEWS2 score, band, reasons }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/rank-hospitals:
+    post:
+      operationId: rankHospitals
+      summary: Rank hospitals with score breakdown
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [hospitals], properties: { hospitals: { type: array, items: { type: object, additionalProperties: true } }, requiredSpecialty: { type: string } } }
+      responses:
+        '200': { description: Ranked hospitals }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/forecast:
+    post:
+      operationId: forecastDemand
+      summary: Compare forecast baselines by holdout MAE and emit surge alert
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [series], properties: { series: { type: array, items: { type: number } }, horizon: { type: integer }, holdoutDays: { type: integer } } }
+      responses:
+        '200': { description: Forecast comparison }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/match:
+    post:
+      operationId: matchRecords
+      summary: Score duplicate-record match with reasons
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [recordA, recordB], properties: { recordA: { type: object, additionalProperties: true }, recordB: { type: object, additionalProperties: true } } }
+      responses:
+        '200': { description: Match score and decision }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/evaluate-pairs:
+    post:
+      operationId: evaluatePairs
+      summary: Precision/recall/F1 on labelled pairs
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [pairs], properties: { pairs: { type: array }, threshold: { type: number } } }
+      responses:
+        '200': { description: Evaluation metrics }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/waiting-band:
+    post:
+      operationId: waitingBand
+      summary: Advisory waiting-time band (simulated)
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Waiting-time band }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/discharge-likelihood:
+    post:
+      operationId: dischargeLikelihood
+      summary: Advisory discharge-likelihood score (simulated)
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Discharge-likelihood score }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ai/readmission:
+    post:
+      operationId: predictReadmission
+      summary: Readmission probability from exported RandomForest (simulated demo model)
+      tags: [AI]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [features], properties: { features: { type: object, additionalProperties: true } } }
+      responses:
+        '200': { description: Readmission probability }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     bearerAuth:
