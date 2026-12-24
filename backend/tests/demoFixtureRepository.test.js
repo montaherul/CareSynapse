@@ -50,6 +50,8 @@ test('demo fixture writes deterministic upserts with expected counts and passwor
     patient_links: 1,
     record_shares: 1,
     audit_logs: 1,
+    facility_resources: 11,
+    doctor_schedules: 4,
     daily_demand: 90 * 4
   };
 

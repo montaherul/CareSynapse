@@ -1,0 +1,241 @@
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { registerHooks } from 'node:module';
+import { after, before, test } from 'node:test';
+import { createServer } from 'node:http';
+import bcrypt from 'bcryptjs';
+import { getAuditLogs, resetFakeDatabase } from './support/fakeDatabase.js';
+
+const originalJwtSecret = process.env.JWT_SECRET;
+const originalDatabaseUrl = process.env.DATABASE_URL;
+process.env.JWT_SECRET = randomBytes(32).toString('hex');
+process.env.DATABASE_URL = 'postgresql://test-only.invalid/caresynapse_test';
+
+const fakeDatabaseUrl = new URL('./support/fakeDatabase.js', import.meta.url).href;
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'dotenv') return { url: 'data:text/javascript,export function config() {}; export default { config() {} };', shortCircuit: true };
+    if (specifier === 'pg') return { url: fakeDatabaseUrl, shortCircuit: true };
+    return nextResolve(specifier, context);
+  },
+});
+
+const { default: app } = await import('../src/app.js');
+const server = createServer(app);
+let baseUrl;
+let users;
+let credentials;
+let facilities;
+let resources;
+
+const centralId = randomUUID();
+const districtId = randomUUID();
+const upazilaId = randomUUID();
+const centralBedId = randomUUID();
+
+before(async () => {
+  credentials = randomBytes(32).toString('hex');
+  const patientId = randomUUID();
+  const makeUser = async (role, extra = {}) => ({
+    id: randomUUID(),
+    name: `Simulated ${role}`,
+    email: `${role}@example.test`,
+    password_hash: await bcrypt.hash(credentials, 4),
+    role,
+    is_verified: true,
+    is_online: false,
+    ...extra,
+  });
+  users = {
+    patient: await makeUser('patient', { patient_id: patientId }),
+    doctor: await makeUser('doctor'),
+    driver: await makeUser('driver'),
+    admin: await makeUser('admin'),
+  };
+  users.patient.patient_id = patientId;
+
+  facilities = [
+    { id: centralId, name: 'Central (SIMULATED)', latitude: 23.81, longitude: 90.41 },
+    { id: districtId, name: 'District (SIMULATED)', latitude: 23.62, longitude: 90.5 },
+    { id: upazilaId, name: 'Upazila (SIMULATED)', latitude: 23.65, longitude: 90.6 },
+  ];
+  resources = [
+    { id: centralBedId, facility_id: centralId, resource_type: 'bed', specialty: 'general', total: 10, available: 1, upcoming_free: 2, version: 1 },
+    { id: randomUUID(), facility_id: districtId, resource_type: 'bed', specialty: 'general', total: 5, available: 3, upcoming_free: 1, version: 1 },
+    { id: randomUUID(), facility_id: upazilaId, resource_type: 'bed', specialty: 'general', total: 5, available: 2, upcoming_free: 0, version: 1 },
+  ];
+  const schedules = [
+    { id: randomUUID(), doctor_id: users.doctor.id, facility_id: centralId, day_of_week: 1, start_time: '09:00:00', end_time: '17:00:00', is_on_call: false },
+  ];
+
+  resetFakeDatabase({
+    users: Object.values(users),
+    patients: [{ id: patientId, full_name: 'Simulated Patient' }],
+    facilities,
+    resources,
+    schedules,
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = originalJwtSecret;
+  if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = originalDatabaseUrl;
+});
+
+async function loginAs(role) {
+  const response = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: `${role}@example.test`, password: credentials }),
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  return body.token;
+}
+
+async function call(role, method, path, body) {
+  const token = await loginAs(role);
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+test('capacity board, facility capacity and upcoming beds', async () => {
+  const board = await call('doctor', 'GET', '/api/capacity-board');
+  assert.equal(board.status, 200);
+  assert.equal(board.body.length, 3);
+
+  const capacity = await call('doctor', 'GET', `/api/facilities/${centralId}/capacity`);
+  assert.equal(capacity.status, 200);
+  assert.equal(capacity.body.totals.available, 1);
+
+  const upcoming = await call('doctor', 'GET', `/api/facilities/${centralId}/upcoming-beds`);
+  assert.equal(upcoming.status, 200);
+  assert.ok(upcoming.body.length >= 1);
+
+  const missing = await call('doctor', 'GET', `/api/facilities/${randomUUID()}/capacity`);
+  assert.equal(missing.status, 404);
+});
+
+test('doctor schedule conflict check with RBAC', async () => {
+  const overlap = await call('doctor', 'POST', '/api/doctor-schedules/check-conflict', {
+    doctorId: users.doctor.id, dayOfWeek: 1, startTime: '10:00', endTime: '12:00',
+  });
+  assert.equal(overlap.status, 200);
+  assert.equal(overlap.body.conflict, true);
+
+  const free = await call('doctor', 'POST', '/api/doctor-schedules/check-conflict', {
+    doctorId: users.doctor.id, dayOfWeek: 1, startTime: '18:00', endTime: '19:00',
+  });
+  assert.equal(free.body.conflict, false);
+
+  const badDay = await call('doctor', 'POST', '/api/doctor-schedules/check-conflict', {
+    doctorId: users.doctor.id, dayOfWeek: 9, startTime: '10:00', endTime: '12:00',
+  });
+  assert.equal(badDay.status, 400);
+
+  const asPatient = await call('patient', 'POST', '/api/doctor-schedules/check-conflict', {
+    doctorId: users.doctor.id, dayOfWeek: 1, startTime: '10:00', endTime: '12:00',
+  });
+  assert.equal(asPatient.status, 403);
+});
+
+test('referral creation ranks hospitals; patient cannot create', async () => {
+  const created = await call('doctor', 'POST', '/api/referrals', {
+    patientId: users.patient.patient_id,
+    fromFacilityId: upazilaId,
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.status, 'requested');
+  assert.equal(typeof created.body.rank_score, 'number');
+  assert.ok(created.body.score_breakdown.specialty !== undefined);
+
+  const asPatient = await call('patient', 'POST', '/api/referrals', {
+    patientId: users.patient.patient_id,
+  });
+  assert.equal(asPatient.status, 403);
+});
+
+test('atomic bed hold: exactly one racer wins the last bed', async () => {
+  const patientId = users.patient.patient_id;
+  const make = async () => {
+    const res = await call('doctor', 'POST', '/api/referrals', { patientId, toFacilityId: centralId });
+    assert.equal(res.status, 201);
+    return res.body;
+  };
+  const first = await make();
+  const second = await make();
+
+  const accept1 = await call('doctor', 'POST', `/api/referrals/${first.id}/accept`, { version: 1 });
+  assert.equal(accept1.status, 200);
+  assert.equal(accept1.body.status, 'held');
+
+  const accept2 = await call('doctor', 'POST', `/api/referrals/${second.id}/accept`, { version: 1 });
+  assert.equal(accept2.status, 409);
+
+  const capacity = await call('doctor', 'GET', `/api/facilities/${centralId}/capacity`);
+  const bed = capacity.body.resources.find((r) => r.id === centralBedId);
+  assert.equal(bed.available, 0);
+  assert.equal(bed.version, 2);
+
+  const logs = getAuditLogs();
+  assert.ok(logs.some((l) => l.action === 'bed_hold' && l.entity_id === first.id));
+  assert.ok(logs.some((l) => l.action === 'bed_hold_conflict' && l.entity_id === second.id));
+
+  const patientAccept = await call('patient', 'POST', `/api/referrals/${second.id}/accept`, { version: 2 });
+  assert.equal(patientAccept.status, 403);
+});
+
+test('referral decline flow', async () => {
+  const created = await call('doctor', 'POST', '/api/referrals', {
+    patientId: users.patient.patient_id,
+    toFacilityId: districtId,
+  });
+  assert.equal(created.status, 201);
+
+  const declined = await call('doctor', 'POST', `/api/referrals/${created.body.id}/decline`, { reason: 'No suitable bed' });
+  assert.equal(declined.status, 200);
+  assert.equal(declined.body.status, 'declined');
+
+  const again = await call('doctor', 'POST', `/api/referrals/${created.body.id}/decline`, { reason: 'again' });
+  assert.equal(again.status, 409);
+});
+
+test('ambulance flow: offline driver blocked, online accept and trip transitions', async () => {
+  const created = await call('patient', 'POST', '/api/ambulance-requests', { pickupText: 'Home (SIMULATED)' });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.status, 'requested');
+  const requestId = created.body.id;
+
+  const offlineAccept = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/accept`, {});
+  assert.equal(offlineAccept.status, 403);
+
+  const online = await call('driver', 'POST', '/api/drivers/me/online', { online: true });
+  assert.equal(online.status, 200);
+  assert.equal(online.body.is_online, true);
+
+  const accepted = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/accept`, {});
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.status, 'accepted');
+  assert.equal(accepted.body.driver_id, users.driver.id);
+
+  const skip = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/status`, { status: 'reached' });
+  assert.equal(skip.status, 409);
+
+  for (const status of ['on_the_way', 'picked_up', 'reached']) {
+    const step = await call('driver', 'POST', `/api/ambulance-requests/${requestId}/status`, { status });
+    assert.equal(step.status, 200);
+    assert.equal(step.body.status, status);
+  }
+
+  const doctorAccept = await call('doctor', 'POST', `/api/ambulance-requests/${requestId}/accept`, {});
+  assert.equal(doctorAccept.status, 403);
+});

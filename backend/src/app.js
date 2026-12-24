@@ -9,6 +9,9 @@ import demoResetRoutes from './routes/demoResetRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import patientsRoutes from './routes/patientsRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import capacityRoutes from './routes/capacityRoutes.js';
+import referralRoutes from './routes/referralRoutes.js';
+import ambulanceRoutes from './routes/ambulanceRoutes.js';
 
 const app = express();
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +26,9 @@ app.use('/api', healthRoutes);
 app.use('/api', authRoutes);
 app.use('/api/patients', patientsRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api', capacityRoutes);
+app.use('/api', referralRoutes);
+app.use('/api', ambulanceRoutes);
 app.use('/api', demoResetRoutes);
 
 app.get('/api/openapi.yaml', (_request, response) => {

@@ -297,6 +297,221 @@ paths:
         '200': { description: Readmission probability }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/facilities:
+    get:
+      operationId: listFacilities
+      summary: Facilities with resources (same payload as capacity board)
+      tags: [Capacity]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Facilities with resources }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/capacity-board:
+    get:
+      operationId: getCapacityBoard
+      summary: All facilities with resources (simulated)
+      tags: [Capacity]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Facility capacity board }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/facilities/{id}/capacity:
+    get:
+      operationId: getFacilityCapacity
+      summary: One facility capacity with totals
+      tags: [Capacity]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Facility capacity }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/facilities/{id}/upcoming-beds:
+    get:
+      operationId: getUpcomingBeds
+      summary: Resources with upcoming free beds
+      tags: [Capacity]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Upcoming beds' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/doctor-schedules/check-conflict:
+    post:
+      operationId: checkScheduleConflict
+      summary: Check overlapping doctor schedule
+      tags: [Capacity]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [doctorId, dayOfWeek, startTime, endTime], properties: { doctorId: { type: string, format: uuid }, dayOfWeek: { type: integer, minimum: 0, maximum: 6 }, startTime: { type: string }, endTime: { type: string } } }
+      responses:
+        '200': { description: Conflict result }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/referrals:
+    post:
+      operationId: createReferral
+      summary: Create referral with AI hospital ranking (doctor/admin)
+      tags: [Referrals]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [patientId], properties: { patientId: { type: string, format: uuid }, fromFacilityId: { type: string, format: uuid }, toFacilityId: { type: string, format: uuid }, specialtyNeeded: { type: string }, resourceType: { type: string, enum: [bed, icu, oxygen, hdu] } } }
+      responses:
+        '201': { description: Referral created with rank score and breakdown }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      operationId: listReferrals
+      summary: List referrals (patients see only their own)
+      tags: [Referrals]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: toFacilityId, in: query, schema: { type: string, format: uuid } }
+        - { name: fromFacilityId, in: query, schema: { type: string, format: uuid } }
+        - { name: patientId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Referrals' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/referrals/{id}:
+    get:
+      operationId: getReferral
+      summary: Get one referral
+      tags: [Referrals]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Referral }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/referrals/{id}/accept:
+    post:
+      operationId: acceptReferral
+      summary: Accept referral with atomic bed hold (version-checked)
+      tags: [Referrals]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { version: { type: integer, description: Expected facility_resources.version } } }
+      responses:
+        '200': { description: Referral held with bed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Bed conflict — capacity changed or referral not requested, schema: { $ref: '#/components/schemas/ErrorResponse' } }
+  /api/referrals/{id}/decline:
+    post:
+      operationId: declineReferral
+      summary: Decline a requested referral (doctor/admin)
+      tags: [Referrals]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { reason: { type: string } } }
+      responses:
+        '200': { description: Referral declined }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/ambulance-requests:
+    post:
+      operationId: requestAmbulance
+      summary: Create ambulance request (patient/doctor/admin)
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { patientId: { type: string, format: uuid }, referralId: { type: string, format: uuid }, pickupText: { type: string }, destinationFacilityId: { type: string, format: uuid }, etaMinutes: { type: integer } } }
+      responses:
+        '201': { description: Ambulance request created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      operationId: listAmbulanceRequests
+      summary: List ambulance requests (role-scoped visibility)
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: scope, in: query, schema: { type: string, enum: [open] } }
+      responses:
+        '200': { description: Ambulance requests }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/ambulance-requests/{id}/accept:
+    post:
+      operationId: acceptAmbulance
+      summary: Online driver accepts an open request
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Request accepted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Driver offline or wrong role, schema: { $ref: '#/components/schemas/ErrorResponse' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/ambulance-requests/{id}/status:
+    post:
+      operationId: updateAmbulanceTripStatus
+      summary: Advance trip status (assigned driver or admin)
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [on_the_way, picked_up, reached, cancelled] } } }
+      responses:
+        '200': { description: Trip status updated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/drivers/me/online:
+    post:
+      operationId: setDriverOnline
+      summary: Toggle driver availability
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [online], properties: { online: { type: boolean } } }
+      responses:
+        '200': { description: Driver availability updated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
