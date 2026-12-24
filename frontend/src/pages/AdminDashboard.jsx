@@ -226,12 +226,13 @@ export default function AdminDashboard({ user = {} }) {
   }
 
   const handleSignOut = () => {
-    localStorage.removeItem('caresynapse_user')
-    localStorage.removeItem('caresynapse_token')
+    localStorage.clear()
     sessionStorage.clear()
     if (typeof logout === 'function') {
       logout()
     }
+    window.location.replace('/login')
+  }
     navigate('/login', { replace: true })
   }
 
