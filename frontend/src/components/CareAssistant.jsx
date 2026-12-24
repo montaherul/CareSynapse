@@ -269,30 +269,180 @@ function isEmergency(message) {
   return emergencyWords.some((word) => text.includes(word))
 }
 
+
+
+
+
+
+
+const roleFaqOptions = {
+  doctor: [
+    { id: 'appointments', label: 'Appointment workflow', icon: '📅' },
+    { id: 'records', label: 'Patient records', icon: '📋' },
+    { id: 'notes', label: 'Consultation notes', icon: '📝' },
+    { id: 'reports', label: 'Report approval', icon: '📄' },
+    { id: 'followup', label: 'Follow-up checklist', icon: '✅' },
+    { id: 'medical', label: 'Explain medical terms', icon: '🩺' },
+  ],
+  driver: [
+    { id: 'trip', label: 'My trip workflow', icon: '🚑' },
+    { id: 'pretrip', label: 'Pre-trip checklist', icon: '🔍' },
+    { id: 'pickup', label: 'Passenger pickup', icon: '📍' },
+    { id: 'dropoff', label: 'Patient drop-off', icon: '🏥' },
+    { id: 'status', label: 'Update trip status', icon: '🔄' },
+    { id: 'incident', label: 'Report an incident', icon: '⚠️' },
+  ],
+  admin: [
+    { id: 'facility', label: 'Facility management', icon: '🏥' },
+    { id: 'capacity', label: 'Capacity monitoring', icon: '📊' },
+    { id: 'referral', label: 'Referral workflow', icon: '📨' },
+    { id: 'ambulance', label: 'Ambulance operations', icon: '🚑' },
+    { id: 'users', label: 'User management', icon: '👥' },
+    { id: 'incident', label: 'Incident report', icon: '⚠️' },
+    { id: 'audit', label: 'Audit and activity logs', icon: '🔐' },
+    { id: 'operations', label: 'Daily operations checklist', icon: '✅' },
+  ],
+};
+
+
 function getReply(message, role) {
-  const text = message.toLowerCase()
+  const text = message.toLowerCase().trim();
 
   if (isEmergency(message)) {
-    return 'This may be a medical emergency. Please seek emergency medical care immediately. In Bangladesh, call 999 for emergency assistance. Do not wait for a chatbot response or use this prototype to assess an emergency.'
-  }
-
-  const replies = {
-    patient:
-      'I can share general health information and help you understand possible next steps. I cannot diagnose conditions or prescribe medicines. If symptoms are severe, worsening or concerning, contact a qualified healthcare professional.',
-    doctor:
-      'I can help draft clinical notes, organize a follow-up checklist or explain general medical terminology. Please verify all clinical information and decisions independently. This prototype cannot access patient records.',
-    driver:
-      'Please follow your assigned dispatch instructions and approved transport protocols. I can help prepare a general trip checklist, but this prototype cannot access live trips, GPS or dispatch information.',
-    admin:
-      'I can help draft operational reports, create management checklists and explain general platform workflows. This prototype is not connected to CareSynapse operational data.',
+    return 'This may be an emergency. Follow your organization’s emergency protocol and contact the appropriate emergency service immediately. In Bangladesh, call 999 for emergency assistance. Do not rely on this demo assistant for emergency decisions.';
   }
 
   if (/^(hello|hi|hey)[!.,\s]*$/i.test(text)) {
-    return 'Hello! How can I help you today?'
+    return roleInfo[role]?.greeting || 'Hello! How can I help you today?';
   }
 
-  return replies[role] || replies.patient
+  // Keep existing Patient Assistant behavior unchanged.
+  if (role === 'patient' || !roleInfo[role]) {
+    return 'I can share general health information and help you understand possible next steps. I cannot diagnose conditions or prescribe medicines. If symptoms are severe, worsening or concerning, contact a qualified healthcare professional.';
+  }
+
+  const faq = {
+    doctor: [
+      {
+        keywords: ['appointment', 'schedule', 'booking'],
+        answer: 'Appointment workflow: review your assigned appointments, verify the patient details, prepare for the consultation, document the visit and update the appointment status using the approved dashboard workflow. This assistant cannot access live appointment records.'
+      },
+      {
+        keywords: ['patient record', 'patient history', 'medical record'],
+        answer: 'Patient records workflow: open the authorized patient record from your dashboard, verify the patient identity, review relevant history and document only necessary clinical information. Follow your organization’s privacy and access policies. This assistant cannot retrieve patient records.'
+      },
+      {
+        keywords: ['consultation', 'clinical note', 'draft note', 'write note'],
+        answer: 'Consultation note template:\n\n1. Chief complaint\n2. Relevant history\n3. Examination findings\n4. Assessment\n5. Care plan\n6. Follow-up instructions\n\nVerify all clinical details before saving. This is a documentation template, not a clinical recommendation.'
+      },
+      {
+        keywords: ['report', 'approve', 'approval'],
+        answer: 'Report approval workflow: open the relevant report, verify patient identity and report details, review the findings, resolve any discrepancies and approve only when authorized. Follow your facility’s reporting policy.'
+      },
+      {
+        keywords: ['follow up', 'follow-up', 'checklist'],
+        answer: 'Follow-up checklist:\n\n1. Record the consultation summary.\n2. Document the care plan.\n3. Specify follow-up instructions.\n4. Record any required tests or referrals.\n5. Confirm the next appointment according to facility policy.'
+      },
+      {
+        keywords: ['medical term', 'meaning', 'explain'],
+        answer: 'I can explain general medical terminology in simple language. Please provide the medical term. Verify clinical interpretations against trusted medical references and professional guidance.'
+      }
+    ],
+
+    driver: [
+      {
+        keywords: ['trip workflow', 'trip process', 'assigned trip'],
+        answer: 'General trip workflow:\n\n1. Check your assigned requests.\n2. Review the pickup and destination details.\n3. Accept the trip only when authorized and available.\n4. Follow dispatch instructions.\n5. Update trip status at the appropriate stages.\n6. Confirm completion according to your organization’s procedure.\n\nLive assignments are not available through this assistant.'
+      },
+      {
+        keywords: ['before a trip', 'pre-trip', 'check before', 'vehicle check', 'checklist'],
+        answer: 'Pre-trip checklist:\n\n1. Check vehicle condition and fuel.\n2. Inspect tires, brakes and lights.\n3. Verify required documents.\n4. Check communication equipment.\n5. Confirm assigned trip details.\n6. Ensure required safety equipment is available.\n7. Report any vehicle issue before departure.'
+      },
+      {
+        keywords: ['incident', 'accident', 'report an issue'],
+        answer: 'Incident reporting steps:\n\n1. Prioritize personal and passenger safety.\n2. Contact emergency services if needed.\n3. Inform the dispatch or supervisor immediately.\n4. Record the incident details and relevant time.\n5. Follow your organization’s reporting procedure.\n\nDo not use this assistant as a substitute for emergency reporting.'
+      },
+      {
+        keywords: ['pickup', 'pick up', 'passenger'],
+        answer: 'At pickup: verify the assigned request, confirm the correct pickup location, follow dispatch instructions and communicate professionally. Follow patient privacy and safe-transport procedures.'
+      },
+      {
+        keywords: ['drop off', 'destination', 'reached'],
+        answer: 'At drop-off: confirm the destination, follow safe handover procedures, notify the appropriate receiving staff and update the trip status according to your dashboard workflow.'
+      },
+      {
+        keywords: ['trip status', 'update status', 'on the way'],
+        answer: 'Update trip status only when the corresponding trip stage has actually occurred. Follow the dashboard workflow and dispatch instructions. This assistant cannot read or update live trip status.'
+      }
+    ],
+
+    admin: [
+      {
+        keywords: ['facility', 'hospital', 'clinic'],
+        answer: 'Facility management checklist:\n\n1. Review facility details.\n2. Verify contact information.\n3. Check facility status.\n4. Review authorized capacity information.\n5. Update records only through approved admin controls.\n\nThis assistant cannot modify facility data.'
+      },
+      {
+        keywords: ['capacity', 'bed', 'availability'],
+        answer: 'Capacity monitoring workflow: review the facility capacity dashboard, check the latest verified updates, identify reported shortages and coordinate with the responsible facility team. This assistant does not access live capacity data.'
+      },
+      {
+        keywords: ['referral', 'refer'],
+        answer: 'Referral workflow: review the referral request, verify the relevant details, identify the appropriate receiving facility using approved information, track the referral through authorized dashboard controls and document its outcome.'
+      },
+      {
+        keywords: ['ambulance', 'dispatch', 'transport'],
+        answer: 'Ambulance operations checklist:\n\n1. Review incoming requests.\n2. Verify request information.\n3. Check authorized assignment details.\n4. Coordinate with the dispatch team.\n5. Monitor reported status updates.\n6. Escalate unresolved incidents.\n\nThis assistant cannot access live ambulance operations.'
+      },
+      {
+        keywords: ['user management', 'manage user', 'account', 'role', 'permission'],
+        answer: 'User management workflow: verify the user’s identity and organizational authorization, assign only the required role, review access permissions and follow your organization’s account security policy. Never share passwords or access tokens.'
+      },
+      {
+        keywords: ['incident report', 'incident'],
+        answer: 'Incident report template:\n\n1. Incident reference\n2. Date and time\n3. Facility or department\n4. Incident description\n5. People or services affected\n6. Immediate actions taken\n7. Escalation details\n8. Follow-up actions\n\nUse verified facts and submit through the approved reporting process.'
+      },
+      {
+        keywords: ['audit', 'logs', 'activity'],
+        answer: 'Audit workflow: review authorized activity logs, identify unusual access or operational patterns, document relevant evidence and escalate concerns through the organization’s security process. Do not share confidential records.'
+      },
+      {
+        keywords: ['operations checklist', 'operation checklist'],
+        answer: 'Daily operations checklist:\n\n1. Review facility status.\n2. Review reported capacity.\n3. Check referral workflow.\n4. Review ambulance operations.\n5. Check unresolved incidents.\n6. Review user access and audit alerts.\n7. Escalate outstanding issues.'
+      }
+    ]
+  };
+
+  const roleFaq = faq[role] || [];
+
+  for (const item of roleFaq) {
+    if (item.keywords.some((keyword) => text.includes(keyword))) {
+      return item.answer;
+    }
+  }
+
+  const fallbacks = {
+    doctor: 'I can help with appointment workflows, patient record procedures, consultation note templates, report approvals and follow-up checklists. Try asking about one of these topics. This demo cannot access patient records or make clinical decisions.',
+    driver: 'I can help with trip workflows, pre-trip checks, pickup and drop-off procedures, trip status guidance and incident reporting. This demo cannot access live trips, GPS or dispatch data.',
+    admin: 'I can help with facility management, capacity monitoring, referrals, ambulance workflows, user management, audit procedures and operational checklists. This demo is not connected to live operational data.'
+  };
+
+  return fallbacks[role] || 'I can help with general CareSynapse workflow guidance.';
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function shouldAskCategory(text) {
   const doctorIntent =
@@ -356,13 +506,16 @@ export default function CareAssistant() {
   const [isLoading, setIsLoading] = useState(false)
   const [careStep, setCareStep] = useState('idle')
 
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'assistant',
-      text: config.greeting,
-    },
-  ])
+
+const [messages, setMessages] = useState([
+  {
+    id: 1,
+    sender: 'assistant',
+    text: config.greeting,
+    options: role === 'patient' ? null : (roleFaqOptions[role] || null),
+  },
+])
+
 
   const sendMessage = async (value = input) => {
     const message = value.trim()
@@ -381,7 +534,7 @@ export default function CareAssistant() {
     setInput('')
 
     let reply
-    let options = null
+    let options = role === 'patient' ? null : (roleFaqOptions[role] || null)
     const text = message.toLowerCase()
 
     if (isEmergency(message)) {
@@ -489,9 +642,11 @@ export default function CareAssistant() {
                           type="button"
                           disabled={isLoading}
                           onClick={() => {
-                            setCareStep('awaiting_problem')
-                            sendMessage(option.label)
-                          }}
+  if (role === 'patient') {
+    setCareStep('awaiting_problem')
+  }
+  sendMessage(option.label)
+}}
                           className="rounded-xl border border-border-soft bg-card px-2.5 py-2.5 text-left text-xs font-medium text-ink transition hover:border-slate-lavender hover:bg-slate-lavender/5 disabled:opacity-50"
                         >
                           <span className="mr-1.5">
