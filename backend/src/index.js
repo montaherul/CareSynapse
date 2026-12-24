@@ -17,6 +17,6 @@ io.on('connection', (socket) => {
   socket.emit('connected', { status: 'connected' });
 });
 
-httpServer.listen(port, () => {
-  console.log(`CareSynapse server listening on http://localhost:${port}`);
+httpServer.listen(port, '0.0.0.0', () => {
+  console.log(`CareSynapse server listening on http://0.0.0.0:${port}`);
 });
