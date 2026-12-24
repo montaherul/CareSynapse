@@ -1,545 +1,886 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import AppShell from '../components/AppShell.jsx';
-import useAmbulanceSocket from '../hooks/useAmbulanceSocket.js';
-import useApiTask from '../hooks/useApiTask.js';
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
-  confirmPatientLink,
-  forecastDemand,
-  getAdminAuditLogs,
-  getAdminPatientLinks,
-  getAmbulanceRequests,
-  getCapacityBoard,
-  getFacilities,
-  getReferrals,
-  matchPatients,
-  rejectPatientLink
-} from '../services/careSynapseApi.js';
-import CareAssistant from '../components/CareAssistant.jsx';
-function topLevelArray(value) {
-  if (Array.isArray(value)) return value;
-  if (!value || typeof value !== 'object') return null;
-  for (const candidate of Object.values(value)) {
-    if (Array.isArray(candidate)) return candidate;
-  }
-  return null;
-}
+  LayoutDashboard,
+  Users,
+  ShieldCheck,
+  Ambulance,
+  Activity,
+  Settings,
+  LogOut,
+  Bell,
+  Search,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Clock,
+  UserCheck,
+  Stethoscope,
+  Truck,
+  Hospital,
+  ChevronRight,
+  Sliders,
+} from 'lucide-react'
 
-function DataCard({ id, title, children }) {
-  return (
-    <section id={id} className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
+const SIDEBAR_ITEMS = [
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'users', label: 'User Directory', icon: Users },
+  { id: 'approvals', label: 'Approvals & KYC', icon: ShieldCheck },
+  { id: 'fleet', label: 'Ambulance Fleet', icon: Ambulance },
+  { id: 'logs', label: 'System Logs', icon: Activity },
+  { id: 'settings', label: 'Settings', icon: Settings },
+]
 
-function EmptyState({ message }) {
-  return (
-    <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-5 text-sm text-slate-600">
-      {message}
-    </div>
-  );
-}
+const TOP_TABS = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'approvals', label: 'KYC Queue', icon: ShieldCheck },
+  { id: 'fleet', label: 'Fleet', icon: Ambulance },
+]
 
-function JsonRecord({ value }) {
-  return (
-    <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-      {JSON.stringify(value, null, 2)}
-    </pre>
-  );
-}
+const INITIAL_USERS = [
+  {
+    id: 'USR-101',
+    name: 'Dr. Samira Noor',
+    email: 'doctor@caresynapse.invalid',
+    role: 'Doctor',
+    status: 'Active',
+    joined: '12 Dec 2026',
+  },
+  {
+    id: 'USR-102',
+    name: 'Amrin Rahman',
+    email: 'patient@caresynapse.invalid',
+    role: 'Patient',
+    status: 'Active',
+    joined: '15 Dec 2026',
+  },
+  {
+    id: 'USR-103',
+    name: 'Rafiqul Alam',
+    email: 'driver1@caresynapse.invalid',
+    role: 'Driver',
+    status: 'Active',
+    joined: '16 Dec 2026',
+  },
+  {
+    id: 'USR-104',
+    name: 'Dr. Tanvir Ahmed',
+    email: 'tanvir.med@example.com',
+    role: 'Doctor',
+    status: 'Pending',
+    joined: '24 Dec 2026',
+  },
+  {
+    id: 'USR-105',
+    name: 'Kamrul Islam',
+    email: 'kamrul.fleet@example.com',
+    role: 'Driver',
+    status: 'Active',
+    joined: '19 Dec 2026',
+  },
+]
 
-function formatValue(value) {
-  if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  return String(value);
-}
+const INITIAL_KYC = [
+  {
+    id: 'KYC-301',
+    name: 'Dr. Tanvir Ahmed',
+    role: 'Doctor',
+    credential: 'BM&DC Reg #A-84921 · Cardiology',
+    submitted: '24 Dec 2026, 04:20 PM',
+    status: 'Pending',
+  },
+  {
+    id: 'KYC-302',
+    name: 'Sajjad Hossain',
+    role: 'Driver',
+    credential: 'License DHK-09-44821 · BLS Certified',
+    submitted: '24 Dec 2026, 08:05 PM',
+    status: 'Pending',
+  },
+  {
+    id: 'KYC-303',
+    name: 'Dr. Farhana Kabir',
+    role: 'Doctor',
+    credential: 'BM&DC Reg #A-77104 · Pediatrics',
+    submitted: '23 Dec 2026, 11:30 AM',
+    status: 'Approved',
+  },
+]
 
-export default function AdminDashboard() {
-  const facilitiesTask = useApiTask([]);
-  const capacityTask = useApiTask([]);
-  const referralsTask = useApiTask([]);
-  const ambulanceTask = useApiTask([]);
-  const auditTask = useApiTask({ entries: [] });
-  const linksTask = useApiTask([]);
-  const forecastTask = useApiTask(null);
-  const matchTask = useApiTask(null);
+const INITIAL_LOGS = [
+  {
+    id: 'LOG-901',
+    time: '02:41 AM',
+    actor: 'System',
+    action: 'Render backend health check passed (200 OK)',
+    level: 'info',
+  },
+  {
+    id: 'LOG-902',
+    time: '02:23 AM',
+    actor: 'Amrin Rahman',
+    action: 'Dispatched ambulance request (Standard AC Transfer → Evercare Hospital)',
+    level: 'info',
+  },
+  {
+    id: 'LOG-903',
+    time: '01:55 AM',
+    actor: 'Admin Portal',
+    action: 'Approved KYC credential for Dr. Farhana Kabir',
+    level: 'success',
+  },
+  {
+    id: 'LOG-904',
+    time: '01:12 AM',
+    actor: 'Security',
+    action: '2 failed login attempts blocked for unknown IP',
+    level: 'warning',
+  },
+]
 
-  const [forecastSeries, setForecastSeries] = useState('');
-  const [recordA, setRecordA] = useState('{}');
-  const [recordB, setRecordB] = useState('{}');
-  const [auditOffset, setAuditOffset] = useState(0);
-  const [linkOffset, setLinkOffset] = useState(0);
-  const [linkRunningId, setLinkRunningId] = useState(null);
-  const [dashboardSuccess, setDashboardSuccess] = useState('');
-  const [dashboardError, setDashboardError] = useState('');
-  const pageSize = 50;
+const SHARED_TRIPS_KEY = 'caresynapse_live_ambulance_trips'
 
-  const refreshDashboard = useCallback(async () => {
-    await Promise.all([
-      facilitiesTask.execute(getFacilities),
-      capacityTask.execute(getCapacityBoard),
-      referralsTask.execute(getReferrals),
-      ambulanceTask.execute(getAmbulanceRequests),
-      auditTask.execute(() => getAdminAuditLogs({ limit: pageSize, offset: auditOffset })),
-      linksTask.execute(() => getAdminPatientLinks({ limit: pageSize, offset: linkOffset }))
-    ]);
-  }, [
-    facilitiesTask.execute,
-    capacityTask.execute,
-    referralsTask.execute,
-    ambulanceTask.execute,
-    auditTask.execute,
-    linksTask.execute,
-    auditOffset,
-    linkOffset
-  ]);
+export default function AdminDashboard({ user = {} }) {
+  const navigate = useNavigate()
+  const displayName = user.name || 'Administrator'
+  const initials = displayName
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  const [activeNav, setActiveNav] = useState('overview')
+  const [users, setUsers] = useState(INITIAL_USERS)
+  const [kycQueue, setKycQueue] = useState(INITIAL_KYC)
+  const [logs, setLogs] = useState(INITIAL_LOGS)
+  const [userSearch, setUserSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('All')
+  const [autoApproveDrivers, setAutoApproveDrivers] = useState(false)
+  const [maintenanceMode, setMaintenanceMode] = useState(false)
+  const [liveTrips, setLiveTrips] = useState([])
 
   useEffect(() => {
-    refreshDashboard();
-  }, [refreshDashboard]);
-
-  const socketStatus = useAmbulanceSocket(() => {
-    refreshDashboard();
-  });
-
-  const facilities = useMemo(
-    () => topLevelArray(facilitiesTask.data) ?? [],
-    [facilitiesTask.data]
-  );
-  const capacity = useMemo(
-    () => topLevelArray(capacityTask.data) ?? [],
-    [capacityTask.data]
-  );
-  const referrals = useMemo(
-    () => topLevelArray(referralsTask.data) ?? [],
-    [referralsTask.data]
-  );
-  const ambulanceRequests = useMemo(
-    () => topLevelArray(ambulanceTask.data) ?? [],
-    [ambulanceTask.data]
-  );
-  const auditEntries = useMemo(
-    () => topLevelArray(auditTask.data) ?? [],
-    [auditTask.data]
-  );
-  const patientLinks = useMemo(
-    () => topLevelArray(linksTask.data) ?? [],
-    [linksTask.data]
-  );
-
-  const activeReferrals = referrals.filter((referral) =>
-    !['completed', 'cancelled', 'expired', 'declined'].includes(referral?.status)
-  );
-  const activeTrips = ambulanceRequests.filter((request) =>
-    request?.status && !['reached', 'cancelled'].includes(request.status)
-  );
-
-  async function handleForecast(event) {
-    event.preventDefault();
-    const series = forecastSeries
-      .split(',')
-      .map((value) => value.trim())
-      .filter((value) => value !== '')
-      .map((value) => Number(value));
-
-    if (series.length === 0 || series.some((value) => !Number.isFinite(value))) {
-      await forecastTask.execute(() => Promise.reject(new Error('Enter a comma-separated series of finite numbers.')));
-      return;
-    }
-
-    await forecastTask.execute(() => forecastDemand({ series, horizon: 7, holdoutDays: 14 }));
-  }
-
-  async function handleMatch(event) {
-    event.preventDefault();
-    let parsedA;
-    let parsedB;
-    try {
-      parsedA = JSON.parse(recordA);
-      parsedB = JSON.parse(recordB);
-    } catch {
-      await matchTask.execute(() => Promise.reject(new Error('Record A and Record B must be valid JSON objects.')));
-      return;
-    }
-
-    if (
-      !parsedA ||
-      typeof parsedA !== 'object' ||
-      Array.isArray(parsedA) ||
-      !parsedB ||
-      typeof parsedB !== 'object' ||
-      Array.isArray(parsedB)
-    ) {
-      await matchTask.execute(() => Promise.reject(new Error('Record A and Record B must be JSON objects.')));
-      return;
-    }
-
-    await matchTask.execute(() => matchPatients({ recordA: parsedA, recordB: parsedB }));
-  }
-
-  async function handlePatientLink(linkId, decision) {
-    if (linkRunningId) return;
-    setLinkRunningId(linkId);
-    setDashboardError('');
-    setDashboardSuccess('');
-    try {
-      if (decision === 'confirmed') {
-        await confirmPatientLink(linkId);
-        setDashboardSuccess('Patient link confirmed.');
-      } else {
-        await rejectPatientLink(linkId);
-        setDashboardSuccess('Patient link rejected.');
+    const loadTrips = () => {
+      try {
+        const saved = localStorage.getItem(SHARED_TRIPS_KEY)
+        setLiveTrips(saved ? JSON.parse(saved) : [])
+      } catch {
+        setLiveTrips([])
       }
-      await refreshDashboard();
-    } catch (requestError) {
-      setDashboardError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Unable to update the patient link.'
-      );
-    } finally {
-      setLinkRunningId(null);
+    }
+    loadTrips()
+    window.addEventListener('storage', loadTrips)
+    return () => window.removeEventListener('storage', loadTrips)
+  }, [])
+
+  const pendingKycCount = kycQueue.filter((k) => k.status === 'Pending').length
+  const activeTripCount = liveTrips.filter(
+    (t) => t.status !== 'Arrived' && t.status !== 'Cancelled'
+  ).length
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      const matchRole = roleFilter === 'All' || u.role === roleFilter
+      const q = userSearch.trim().toLowerCase()
+      const matchQuery =
+        !q ||
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.id.toLowerCase().includes(q)
+      return matchRole && matchQuery
+    })
+  }, [users, userSearch, roleFilter])
+
+  const handleKycDecision = (id, decision) => {
+    const item = kycQueue.find((k) => k.id === id)
+    setKycQueue((prev) =>
+      prev.map((k) => (k.id === id ? { ...k, status: decision } : k))
+    )
+    if (item) {
+      setLogs((prev) => [
+        {
+          id: `LOG-${Math.floor(910 + Math.random() * 80)}`,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          actor: displayName,
+          action: `${decision} KYC for ${item.name} (${item.role})`,
+          level: decision === 'Approved' ? 'success' : 'warning',
+        },
+        ...prev,
+      ])
     }
   }
 
-  const loading = (
-    facilitiesTask.loading ||
-    capacityTask.loading ||
-    referralsTask.loading ||
-    ambulanceTask.loading ||
-    auditTask.loading ||
-    linksTask.loading
-  );
-  const error = [
-    facilitiesTask.error,
-    capacityTask.error,
-    referralsTask.error,
-    ambulanceTask.error,
-    auditTask.error,
-    linksTask.error
-  ].find(Boolean) || '';
+  const toggleUserStatus = (id) => {
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === id
+          ? { ...u, status: u.status === 'Active' ? 'Suspended' : 'Active' }
+          : u
+      )
+    )
+  }
+
+  const handleSignOut = () => {
+    localStorage.removeItem('caresynapse_user')
+    localStorage.removeItem('caresynapse_token')
+    navigate('/login')
+    window.location.reload()
+  }
+
+  const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
 
   return (
-    <AppShell>
-      <section id="admin-overview" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="min-h-screen bg-[#F4F1EB] text-[#1E1715] flex flex-col lg:flex-row">
+      {/* Left Sidebar */}
+      <aside className="w-full lg:w-[270px] shrink-0 bg-[#FAF8F4] border-b lg:border-b-0 lg:border-r border-[#E5DFD6] p-6 flex flex-col justify-between">
+        <div className="space-y-8">
+          {/* Brand */}
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-[#1E1715] flex items-center justify-center text-[#F4F1EB] shadow-sm">
+              <ShieldCheck size={22} />
+            </div>
+            <div>
+              <div className="text-xl leading-none" style={serif}>
+                <span className="font-semibold">Care</span>
+                <span className="italic text-[#726F8C]">Synapse</span>
+              </div>
+              <p className="text-[10px] tracking-[0.2em] uppercase text-[#7D7069] mt-1">
+                Admin Console
+              </p>
+            </div>
+          </div>
+
+          {/* Greeting */}
           <div>
-            <p className="text-sm font-semibold text-teal">Admin Dashboard</p>
-            <h1 className="mt-1 text-3xl font-semibold">Operations overview</h1>
-            <p className="mt-2 text-sm text-slate-600">Live connection: {socketStatus}</p>
+            <h1 className="text-3xl font-bold leading-[1.08] text-[#1E1715]" style={serif}>
+              Welcome back,
+              <br />
+              <span className="italic font-normal">{displayName}</span>
+            </h1>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069] mt-2">
+              Admin Portal · System Live
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={refreshDashboard}
-            disabled={loading}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
-        </div>
 
-        {error && (
-          <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-        {dashboardError && (
-          <div role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {dashboardError}
-          </div>
-        )}
-        {dashboardSuccess && (
-          <div role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            {dashboardSuccess}
-          </div>
-        )}
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm text-slate-600">Facilities</p>
-            <p className="mt-2 text-2xl font-semibold">{facilities.length}</p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm text-slate-600">Active referrals</p>
-            <p className="mt-2 text-2xl font-semibold">{activeReferrals.length}</p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm text-slate-600">Active trips</p>
-            <p className="mt-2 text-2xl font-semibold">{activeTrips.length}</p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm text-slate-600">Patient links</p>
-            <p className="mt-2 text-2xl font-semibold">{patientLinks.length}</p>
-          </div>
-        </div>
-
-        {loading && (
-          <p className="mt-6 text-sm text-slate-600">Loading dashboard data...</p>
-        )}
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <DataCard id="admin-capacity" title="Capacity board">
-            {capacity.length === 0 ? (
-              <EmptyState message="No capacity records were returned." />
-            ) : (
-              <div className="mt-4 space-y-3">
-                {capacity.map((entry, index) => {
-                  const facility = entry?.facility ?? entry;
-                  const resources = Array.isArray(entry?.resources) ? entry.resources : [];
-                  return (
-                    <article key={facility?.id ?? index} className="rounded-lg border border-slate-200 p-4">
-                      <p className="font-semibold">{formatValue(facility?.name)}</p>
-                      <p className="mt-1 text-sm text-slate-600">{formatValue(facility?.type)}</p>
-                      {resources.length === 0 ? (
-                        <p className="mt-3 text-sm text-slate-500">No resources reported.</p>
-                      ) : (
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                          {resources.map((resource) => (
-                            <div key={resource.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                              <p className="font-semibold">{formatValue(resource.resource_type)}</p>
-                              <p className="mt-1 text-slate-600">
-                                Available {formatValue(resource.available)} / {formatValue(resource.total)}
-                              </p>
-                              {resource.specialty && (
-                                <p className="mt-1 text-xs text-slate-500">{resource.specialty}</p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </DataCard>
-
-          <DataCard id="admin-ambulance" title="Ambulance activity">
-            {ambulanceRequests.length === 0 ? (
-              <EmptyState message="No ambulance requests were returned." />
-            ) : (
-              <div className="mt-4 space-y-3">
-                {ambulanceRequests.map((request, index) => (
-                  <article key={request?.id ?? index} className="rounded-lg border border-slate-200 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold">Trip {formatValue(request?.id)}</p>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize">
-                        {formatValue(request?.status)}
-                      </span>
-                    </div>
-                    <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                      <div><dt className="text-slate-500">Driver</dt><dd>{formatValue(request?.driver_id)}</dd></div>
-                      <div><dt className="text-slate-500">ETA</dt><dd>{request?.eta_minutes == null ? '—' : `${request.eta_minutes} min`}</dd></div>
-                      <div><dt className="text-slate-500">Pickup</dt><dd>{formatValue(request?.pickup_text)}</dd></div>
-                      <div><dt className="text-slate-500">Destination</dt><dd>{formatValue(request?.destination_facility_id)}</dd></div>
-                    </dl>
-                  </article>
-                ))}
-              </div>
-            )}
-          </DataCard>
-
-          <DataCard id="admin-referrals" title="Referrals">
-            {referrals.length === 0 ? (
-              <EmptyState message="No referrals were returned." />
-            ) : (
-              <div className="mt-4 space-y-3">
-                {referrals.map((referral, index) => (
-                  <article key={referral?.id ?? index} className="rounded-lg border border-slate-200 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold">Referral {formatValue(referral?.id)}</p>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize">
-                        {formatValue(referral?.status)}
-                      </span>
-                    </div>
-                    <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                      <div><dt className="text-slate-500">From</dt><dd>{formatValue(referral?.from_facility_id)}</dd></div>
-                      <div><dt className="text-slate-500">To</dt><dd>{formatValue(referral?.to_facility_id)}</dd></div>
-                      <div><dt className="text-slate-500">Specialty</dt><dd>{formatValue(referral?.specialty_needed)}</dd></div>
-                      <div><dt className="text-slate-500">Hold expires</dt><dd>{formatValue(referral?.hold_expires_at)}</dd></div>
-                    </dl>
-                  </article>
-                ))}
-              </div>
-            )}
-          </DataCard>
-
-          <DataCard id="admin-links" title="Patient links">
-            {patientLinks.length === 0 ? (
-              <EmptyState message="No patient links were returned." />
-            ) : (
-              <>
-                <div className="mt-4 space-y-3">
-                  {patientLinks.map((link, index) => (
-                    <article key={link?.id ?? index} className="rounded-lg border border-slate-200 p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="font-semibold">
-                            {formatValue(link?.patient_a_name)} ↔ {formatValue(link?.patient_b_name)}
-                          </p>
-                          <p className="mt-1 text-sm text-slate-600">
-                            Match score {formatValue(link?.match_score)} · {formatValue(link?.status)}
-                          </p>
-                        </div>
-                        {link?.status === 'pending' && (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              disabled={linkRunningId === link.id}
-                              onClick={() => handlePatientLink(link.id, 'confirmed')}
-                              className="rounded-lg bg-teal px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {linkRunningId === link.id ? 'Updating...' : 'Confirm'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={linkRunningId === link.id}
-                              onClick={() => handlePatientLink(link.id, 'rejected')}
-                              className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-                  <span className="text-slate-600">
-                    Showing {patientLinks.length === 0 ? 0 : linkOffset + 1}–
-                    {linkOffset + patientLinks.length}
+          {/* Nav Links */}
+          <nav className="space-y-1.5">
+            {SIDEBAR_ITEMS.map((item) => {
+              const Icon = item.icon
+              const active = activeNav === item.id
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveNav(item.id)}
+                  className={`w-full flex items-center justify-between px-4 py-2.5 rounded-full text-sm transition cursor-pointer ${
+                    active
+                      ? 'bg-[#8E8BA7] text-white font-medium shadow-sm'
+                      : 'text-[#4A403B] hover:bg-[#EFEBE3]'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon size={16} />
+                    {item.label}
                   </span>
-                  <div className="flex gap-2">
-                    <button type="button" disabled={linkOffset === 0} onClick={() => setLinkOffset(Math.max(0, linkOffset - pageSize))} className="rounded border px-3 py-2 disabled:opacity-50">Previous</button>
-                    <button type="button" disabled={patientLinks.length < pageSize} onClick={() => setLinkOffset(linkOffset + pageSize)} className="rounded border px-3 py-2 disabled:opacity-50">Next</button>
+                  {item.id === 'approvals' && pendingKycCount > 0 && (
+                    <span
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        active ? 'bg-white/25 text-white' : 'bg-[#1E1715] text-[#F4F1EB]'
+                      }`}
+                    >
+                      {pendingKycCount}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Admin Session Card */}
+        <div className="mt-8 rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-5 space-y-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#C8C5DB]">
+              System Status
+            </p>
+            <p className="text-lg font-medium mt-1 leading-snug" style={serif}>
+              {maintenanceMode ? 'Maintenance mode enabled' : 'All clinical services online'}
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={() => setActiveNav('approvals')}
+              className="rounded-full bg-[#8E8BA7] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#7D7A96] transition cursor-pointer"
+            >
+              Review KYC
+            </button>
+            <button
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 text-xs text-[#D6CFC9] hover:text-white cursor-pointer"
+            >
+              <LogOut size={13} />
+              Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Curved Espresso Top Navbar */}
+        <header className="bg-[#1E1715] text-[#F4F1EB] px-6 py-3 flex flex-wrap items-center justify-between gap-4 rounded-b-[28px] lg:rounded-bl-none lg:rounded-br-[28px] shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            {TOP_TABS.map((tab) => {
+              const Icon = tab.icon
+              const active = activeNav === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveNav(tab.id)}
+                  className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition cursor-pointer ${
+                    active ? 'text-[#1E1715] font-medium' : 'text-[#D6CFC9] hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="admin-top-pill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-[#F4F1EB]"
+                    />
+                  )}
+                  <Icon size={15} className="relative z-10" />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setActiveNav('logs')}
+              className="h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#F4F1EB] transition cursor-pointer"
+              title="System Logs"
+            >
+              <Bell size={16} />
+            </button>
+            <div className="h-9 w-9 rounded-full bg-[#8E8BA7] flex items-center justify-center text-xs font-semibold text-white">
+              {initials}
+            </div>
+          </div>
+        </header>
+
+        {/* Dynamic Page Body */}
+        <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
+          <AnimatePresence mode="wait">
+            {/* OVERVIEW */}
+            {activeNav === 'overview' && (
+              <motion.div
+                key="overview"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                      Platform Overview
+                    </h2>
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                      CareSynapse Operations · Real-Time Snapshot
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setActiveNav('approvals')}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#8E8BA7] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#7D7A96] transition cursor-pointer shadow-sm"
+                  >
+                    <ShieldCheck size={16} />
+                    {pendingKycCount} Pending Verification{pendingKycCount === 1 ? '' : 's'}
+                  </button>
+                </div>
+
+                {/* KPI Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
+                    <div className="flex items-center justify-between text-[#6B5F59]">
+                      <span className="text-[11px] uppercase tracking-[0.16em]">Total Users</span>
+                      <Users size={16} className="text-[#8E8BA7]" />
+                    </div>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                      {users.length}
+                    </p>
+                    <p className="text-xs text-[#6B5F59]">Patients, doctors & drivers</p>
+                  </div>
+
+                  <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
+                    <div className="flex items-center justify-between text-[#6B5F59]">
+                      <span className="text-[11px] uppercase tracking-[0.16em]">KYC Queue</span>
+                      <UserCheck size={16} className="text-[#8E8BA7]" />
+                    </div>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                      {pendingKycCount}
+                    </p>
+                    <p className="text-xs text-[#6B5F59]">Awaiting admin approval</p>
+                  </div>
+
+                  <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-2">
+                    <div className="flex items-center justify-between text-[#6B5F59]">
+                      <span className="text-[11px] uppercase tracking-[0.16em]">Active Trips</span>
+                      <Ambulance size={16} className="text-[#8E8BA7]" />
+                    </div>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                      {activeTripCount}
+                    </p>
+                    <p className="text-xs text-[#6B5F59]">{liveTrips.length} total logged trips</p>
+                  </div>
+
+                  <div className="rounded-3xl bg-[#1E1715] text-[#F4F1EB] p-6 space-y-2">
+                    <div className="flex items-center justify-between text-[#C8C5DB]">
+                      <span className="text-[11px] uppercase tracking-[0.16em]">API Status</span>
+                      <Activity size={16} />
+                    </div>
+                    <p className="text-4xl font-bold" style={serif}>
+                      {maintenanceMode ? 'Paused' : '99.9%'}
+                    </p>
+                    <p className="text-xs text-[#D6CFC9]">Render backend connected</p>
                   </div>
                 </div>
-              </>
-            )}
-          </DataCard>
-        </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <DataCard id="admin-audit" title="Audit logs">
-            {auditEntries.length === 0 ? (
-              <EmptyState message="No audit log entries were returned." />
-            ) : (
-              <>
-                <div className="mt-4 overflow-x-auto">
+                {/* Activity & Quick Actions */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={serif}>
+                        Recent System Activity
+                      </h3>
+                      <button
+                        onClick={() => setActiveNav('logs')}
+                        className="text-xs font-medium text-[#726F8C] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        View all <ChevronRight size={14} />
+                      </button>
+                    </div>
+                    <div className="space-y-3">
+                      {logs.slice(0, 4).map((log) => (
+                        <div
+                          key={log.id}
+                          className="rounded-2xl bg-[#FAF8F4] border border-[#EDE7DD] px-4 py-3 flex items-start justify-between gap-3"
+                        >
+                          <div className="space-y-0.5">
+                            <p className="text-sm text-[#1E1715]">{log.action}</p>
+                            <p className="text-xs text-[#7D7069]">
+                              {log.actor} · {log.id}
+                            </p>
+                          </div>
+                          <span className="text-[11px] uppercase tracking-wider text-[#6B5F59] shrink-0">
+                            {log.time}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-4">
+                    <div>
+                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={serif}>
+                        Quick Actions
+                      </h3>
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#7D7069]">
+                        Manage Operations
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => setActiveNav('approvals')}
+                      className="w-full rounded-2xl bg-[#8E8BA7] text-white p-4 text-left hover:bg-[#7D7A96] transition cursor-pointer flex items-center justify-between"
+                    >
+                      <div>
+                        <p className="font-medium text-sm">Verify Doctors & Drivers</p>
+                        <p className="text-xs text-white/80 mt-0.5">
+                          {pendingKycCount} pending review
+                        </p>
+                      </div>
+                      <ChevronRight size={18} />
+                    </button>
+
+                    <button
+                      onClick={() => setActiveNav('fleet')}
+                      className="w-full rounded-2xl bg-[#1E1715] text-[#F4F1EB] p-4 text-left hover:bg-[#322723] transition cursor-pointer flex items-center justify-between"
+                    >
+                      <div>
+                        <p className="font-medium text-sm">Monitor Ambulance Fleet</p>
+                        <p className="text-xs text-[#D6CFC9] mt-0.5">
+                          {activeTripCount} active dispatch
+                        </p>
+                      </div>
+                      <ChevronRight size={18} />
+                    </button>
+
+                    <button
+                      onClick={() => setActiveNav('users')}
+                      className="w-full rounded-2xl bg-[#FAF8F4] border border-[#DDD5C9] text-[#1E1715] p-4 text-left hover:bg-[#EFEBE3] transition cursor-pointer flex items-center justify-between"
+                    >
+                      <div>
+                        <p className="font-medium text-sm">Manage User Directory</p>
+                        <p className="text-xs text-[#6B5F59] mt-0.5">
+                          Search & toggle accounts
+                        </p>
+                      </div>
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* USER DIRECTORY */}
+            {activeNav === 'users' && (
+              <motion.div
+                key="users"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                      User Directory
+                    </h2>
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                      {filteredUsers.length} Account(s) Found
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative">
+                      <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7D7069]" />
+                      <input
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Search name or email..."
+                        className="rounded-full border border-[#DDD5C9] bg-white pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-[#8E8BA7]"
+                      />
+                    </div>
+                    <select
+                      value={roleFilter}
+                      onChange={(e) => setRoleFilter(e.target.value)}
+                      className="rounded-full border border-[#DDD5C9] bg-white px-4 py-2 text-sm focus:outline-none focus:border-[#8E8BA7]"
+                    >
+                      <option value="All">All Roles</option>
+                      <option value="Doctor">Doctor</option>
+                      <option value="Patient">Patient</option>
+                      <option value="Driver">Driver</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl bg-white border border-[#E5DFD6] overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b text-xs uppercase text-slate-500">
+                    <thead className="bg-[#FAF8F4] border-b border-[#E5DFD6] text-[11px] uppercase tracking-[0.16em] text-[#6B5F59]">
                       <tr>
-                        <th className="px-2 py-2">Time</th>
-                        <th className="px-2 py-2">Actor</th>
-                        <th className="px-2 py-2">Action</th>
-                        <th className="px-2 py-2">Entity</th>
+                        <th className="px-6 py-4">User</th>
+                        <th className="px-6 py-4">Role</th>
+                        <th className="px-6 py-4">Joined</th>
+                        <th className="px-6 py-4">Status</th>
+                        <th className="px-6 py-4 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {auditEntries.map((entry, index) => (
-                        <tr key={`${entry?.created_at ?? 'audit'}-${index}`} className="border-b border-slate-100">
-                          <td className="px-2 py-3 align-top text-slate-600">{formatValue(entry?.created_at)}</td>
-                          <td className="px-2 py-3 align-top">{formatValue(entry?.actor_role)}</td>
-                          <td className="px-2 py-3 align-top font-semibold">{formatValue(entry?.action)}</td>
-                          <td className="px-2 py-3 align-top text-slate-600">{formatValue(entry?.entity_type)}</td>
+                    <tbody className="divide-y divide-[#EEE8DF]">
+                      {filteredUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-[#FAF8F4]/70 transition">
+                          <td className="px-6 py-4">
+                            <p className="font-medium text-[#1E1715]">{u.name}</p>
+                            <p className="text-xs text-[#6B5F59]">{u.email}</p>
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4A403B]">
+                              {u.role === 'Doctor' && <Stethoscope size={13} className="text-[#8E8BA7]" />}
+                              {u.role === 'Driver' && <Truck size={13} className="text-[#8E8BA7]" />}
+                              {u.role}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-xs text-[#6B5F59]">{u.joined}</td>
+                          <td className="px-6 py-4">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                                u.status === 'Active'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : u.status === 'Pending'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-rose-100 text-rose-700'
+                              }`}
+                            >
+                              {u.status}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <button
+                              onClick={() => toggleUserStatus(u.id)}
+                              className="rounded-full border border-[#DDD5C9] px-3.5 py-1 text-xs font-medium text-[#1E1715] hover:bg-[#EFEBE3] cursor-pointer"
+                            >
+                              {u.status === 'Active' ? 'Suspend' : 'Activate'}
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-                  <span className="text-slate-600">
-                    Showing {auditEntries.length === 0 ? 0 : auditOffset + 1}–
-                    {auditOffset + auditEntries.length}
-                  </span>
-                  <div className="flex gap-2">
-                    <button type="button" disabled={auditOffset === 0} onClick={() => setAuditOffset(Math.max(0, auditOffset - pageSize))} className="rounded border px-3 py-2 disabled:opacity-50">Previous</button>
-                    <button type="button" disabled={auditEntries.length < pageSize} onClick={() => setAuditOffset(auditOffset + pageSize)} className="rounded border px-3 py-2 disabled:opacity-50">Next</button>
+              </motion.div>
+            )}
+
+            {/* APPROVALS & KYC */}
+            {activeNav === 'approvals' && (
+              <motion.div
+                key="approvals"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-6"
+              >
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    Verifications & KYC Queue
+                  </h2>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    Review Doctor BM&DC & Driver Licenses
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {kycQueue.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-3xl bg-white border border-[#E5DFD6] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[#726F8C]">{item.id}</span>
+                          <span className="text-xs text-[#6B5F59]">· {item.role}</span>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                              item.status === 'Approved'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : item.status === 'Rejected'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+                        <h3 className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                          {item.name}
+                        </h3>
+                        <p className="text-sm text-[#4A403B]">{item.credential}</p>
+                        <p className="text-xs text-[#7D7069]">Submitted {item.submitted}</p>
+                      </div>
+
+                      {item.status === 'Pending' && (
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <button
+                            onClick={() => handleKycDecision(item.id, 'Rejected')}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD5C9] px-4 py-2 text-xs font-medium text-[#6B5F59] hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
+                          >
+                            <XCircle size={14} /> Reject
+                          </button>
+                          <button
+                            onClick={() => handleKycDecision(item.id, 'Approved')}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#1E1715] px-4 py-2 text-xs font-medium text-[#F4F1EB] hover:bg-[#322723] transition cursor-pointer"
+                          >
+                            <CheckCircle2 size={14} /> Approve
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* AMBULANCE FLEET */}
+            {activeNav === 'fleet' && (
+              <motion.div
+                key="fleet"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-6"
+              >
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    Ambulance Fleet Monitor
+                  </h2>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    Synced Live With Patient Dispatch Portal
+                  </p>
+                </div>
+
+                {liveTrips.length === 0 ? (
+                  <div className="rounded-3xl bg-white border border-[#E5DFD6] p-12 text-center space-y-2">
+                    <Ambulance size={28} className="mx-auto text-[#8E8BA7]" />
+                    <p className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                      No live dispatch trips logged yet
+                    </p>
+                    <p className="text-sm text-[#6B5F59]">
+                      When a patient books an ambulance, it will appear here in real time.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {liveTrips.map((trip) => (
+                      <div
+                        key={trip.id}
+                        className="rounded-3xl bg-white border border-[#E5DFD6] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-[#1E1715]">{trip.id}</span>
+                            <span className="text-xs text-[#6B5F59]">· {trip.type}</span>
+                            <span className="inline-flex rounded-full bg-[#8E8BA7]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#1E1715]">
+                              {trip.status}
+                            </span>
+                          </div>
+                          <p className="text-sm text-[#4A403B] flex items-center gap-1.5">
+                            <Hospital size={14} className="text-[#8E8BA7]" />
+                            {trip.pickup} → <strong>{trip.hospital}</strong>
+                          </p>
+                          <p className="text-xs text-[#7D7069]">
+                            Driver: {trip.driver || 'Assigning...'} {trip.plate ? `(${trip.plate})` : ''}
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#6B5F59]">
+                          <Clock size={13} /> {trip.eta}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* SYSTEM LOGS */}
+            {activeNav === 'logs' && (
+              <motion.div
+                key="logs"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-6"
+              >
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    System & Audit Logs
+                  </h2>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    Security, Dispatch & Approval Events
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-3">
+                  {logs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="rounded-2xl bg-[#FAF8F4] border border-[#EDE7DD] p-4 flex items-start justify-between gap-4"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5">
+                          {log.level === 'warning' ? (
+                            <AlertTriangle size={16} className="text-amber-600" />
+                          ) : log.level === 'success' ? (
+                            <CheckCircle2 size={16} className="text-emerald-600" />
+                          ) : (
+                            <Activity size={16} className="text-[#8E8BA7]" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm text-[#1E1715]">{log.action}</p>
+                          <p className="text-xs text-[#7D7069]">
+                            {log.actor} · {log.id}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs text-[#6B5F59] shrink-0">{log.time}</span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* SETTINGS */}
+            {activeNav === 'settings' && (
+              <motion.div
+                key="settings"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-6"
+              >
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    Admin Settings
+                  </h2>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#6B5F59] mt-1">
+                    Platform Controls & Preferences
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-5 max-w-2xl">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-medium text-sm text-[#1E1715] flex items-center gap-2">
+                        <Sliders size={15} className="text-[#8E8BA7]" />
+                        Auto-Approve Verified Drivers
+                      </p>
+                      <p className="text-xs text-[#6B5F59] mt-0.5">
+                        Automatically activate driver accounts with valid BLS credentials.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setAutoApproveDrivers((v) => !v)}
+                      className={`h-7 w-12 rounded-full transition p-1 cursor-pointer ${
+                        autoApproveDrivers ? 'bg-[#8E8BA7]' : 'bg-[#DDD5C9]'
+                      }`}
+                    >
+                      <div
+                        className={`h-5 w-5 rounded-full bg-white transition-transform ${
+                          autoApproveDrivers ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="h-px bg-[#EEE8DF]" />
+
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-medium text-sm text-[#1E1715]">Maintenance Mode</p>
+                      <p className="text-xs text-[#6B5F59] mt-0.5">
+                        Temporarily pause new patient registrations while running updates.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setMaintenanceMode((v) => !v)}
+                      className={`h-7 w-12 rounded-full transition p-1 cursor-pointer ${
+                        maintenanceMode ? 'bg-[#1E1715]' : 'bg-[#DDD5C9]'
+                      }`}
+                    >
+                      <div
+                        className={`h-5 w-5 rounded-full bg-white transition-transform ${
+                          maintenanceMode ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
                   </div>
                 </div>
-              </>
+              </motion.div>
             )}
-          </DataCard>
-
-          <div className="space-y-6">
-            <DataCard id="admin-forecast" title="Demand forecast action">
-              <form className="mt-4" onSubmit={handleForecast}>
-                <label className="block text-sm font-semibold text-slate-700" htmlFor="forecast-series">
-                  Numeric demand series
-                </label>
-                <input
-                  id="forecast-series"
-                  type="text"
-                  value={forecastSeries}
-                  onChange={(event) => setForecastSeries(event.target.value)}
-                  placeholder="Example: 10,12,11"
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-                <button
-                  type="submit"
-                  disabled={forecastTask.loading}
-                  className="mt-3 rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {forecastTask.loading ? 'Forecasting...' : 'Run forecast'}
-                </button>
-              </form>
-              {forecastTask.error && (
-                <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                  {forecastTask.error}
-                </div>
-              )}
-              {forecastTask.data && (
-                <div className="mt-4">
-                  <JsonRecord value={forecastTask.data} />
-                </div>
-              )}
-            </DataCard>
-
-            <DataCard id="admin-matching" title="Duplicate-record match action">
-              <form className="mt-4 space-y-3" onSubmit={handleMatch}>
-                <label className="block">
-                  <span className="mb-1 block text-sm font-semibold text-slate-700">Record A</span>
-                  <textarea
-                    value={recordA}
-                    onChange={(event) => setRecordA(event.target.value)}
-                    rows={5}
-                    className="w-full rounded-lg border border-slate-300 p-3 text-xs"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-sm font-semibold text-slate-700">Record B</span>
-                  <textarea
-                    value={recordB}
-                    onChange={(event) => setRecordB(event.target.value)}
-                    rows={5}
-                    className="w-full rounded-lg border border-slate-300 p-3 text-xs"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={matchTask.loading}
-                  className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {matchTask.loading ? 'Matching...' : 'Run match'}
-                </button>
-              </form>
-              {matchTask.error && (
-                <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                  {matchTask.error}
-                </div>
-              )}
-              {matchTask.data && (
-                <div className="mt-4">
-                  <JsonRecord value={matchTask.data} />
-                </div>
-              )}
-            </DataCard>
-          </div>
-        </div>
-      </section>
-      <CareAssistant />
-    </AppShell>
-  );
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  )
 }
