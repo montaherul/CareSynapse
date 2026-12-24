@@ -240,7 +240,7 @@ export default function AuthPage() {
 
               <p className="text-xs text-ink-muted">
                 {mode === 'register'
-                  ? 'Patient self-registration only. Staff accounts are managed by an administrator.'
+                  ? 'Patient, Doctor and Driver accounts are active immediately. Admin accounts are managed separately.'
                   : 'Enter the email and password associated with your account.'}
               </p>
 
@@ -270,7 +270,7 @@ export default function AuthPage() {
                     : 'Signing In…'
                   : mode === 'login'
                     ? `Sign In as ${role.charAt(0).toUpperCase() + role.slice(1)}`
-                    : 'Create Patient Account'}
+                    : `Create ${role.charAt(0).toUpperCase() + role.slice(1)} Account`}
 
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
@@ -282,10 +282,7 @@ export default function AuthPage() {
               </p>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {(mode === 'register'
-                  ? ROLE_OPTIONS.filter((option) => option.id === 'patient')
-                  : ROLE_OPTIONS
-                ).map((option) => {
+                {ROLE_OPTIONS.filter((option) => mode !== 'register' || option.id !== 'admin').map((option) => {
                   const Icon = option.icon
                   const active = role === option.id
 

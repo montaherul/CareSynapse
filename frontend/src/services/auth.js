@@ -63,16 +63,17 @@ export async function authenticate({ email, password, role }, fetchImpl = fetch)
   return sessionFromResponse(result, normalizedEmail)
 }
 
-export async function registerPatient({ name, email, password }, fetchImpl = fetch) {
+export async function registerAccount({ name, email, password, role = 'patient' }, fetchImpl = fetch) {
   const normalizedEmail = email.trim().toLowerCase()
   const result = await requestAuth('/api/auth/register', {
     name: name.trim(),
     email: normalizedEmail,
     password,
+    role,
   }, fetchImpl)
 
-  if (result.user.role !== 'patient') {
-    throw new Error('Public registration is limited to patient accounts.')
+  if (result.user.role !== role) {
+    throw new Error(`The account service registered this account as ${result.user.role}, not ${role}.`)
   }
 
   return sessionFromResponse(result, normalizedEmail)

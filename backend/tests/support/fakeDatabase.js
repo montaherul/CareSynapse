@@ -95,10 +95,9 @@ export class Pool {
 
     if (
       normalized.startsWith('insert into users (') &&
-      normalized.includes('patient_id') &&
-      normalized.includes("'patient'")
+      normalized.includes('values ($1, $2, $3, $4, $5, true) returning id, name, email, role')
     ) {
-      const [name, email, passwordHash, patientId] = values;
+      const [name, email, passwordHash, role, patientId] = values;
       if (users.some((candidate) => candidate.email === email)) {
         const error = new Error('duplicate key value violates unique constraint');
         error.code = '23505';
@@ -109,7 +108,7 @@ export class Pool {
         name,
         email,
         password_hash: passwordHash,
-        role: 'patient',
+        role,
         patient_id: patientId,
         is_verified: true,
         is_online: false,

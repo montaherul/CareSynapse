@@ -49,7 +49,7 @@ All four simulated accounts use password `123`:
 | Patient | Rahima Akter (SIMULATED) | `patient@caresynapse.invalid` |
 
 Seeded data and UI must be labeled simulated. CareSynapse does not provide diagnoses.
-The frontend signs in through `POST /api/auth/login`. Public self-registration is available for patient accounts only through `POST /api/auth/register`; doctor, driver, and admin accounts remain seeded/admin-provisioned. Newly registered patient accounts are immediately active; email ownership verification is not implemented in this demo.
+The frontend signs in through `POST /api/auth/login`. Public self-registration is available for patient, doctor, and driver accounts through `POST /api/auth/register`; newly registered accounts are immediately active. Admin accounts remain seeded/admin-provisioned. Email ownership verification is not implemented in this demo.
 
 ## Backend API
 

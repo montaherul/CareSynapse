@@ -46,7 +46,7 @@ after(async () => {
   else process.env.DATABASE_URL = originalDatabaseUrl;
 });
 
-test('patient registration creates a linked account, issues a token, and rejects duplicate or staff signup', async () => {
+test('patient registration creates a linked account and staff roles self-register as active accounts', async () => {
   const registration = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -81,7 +81,26 @@ test('patient registration creates a linked account, issues a token, and rejects
   });
   assert.equal(duplicate.status, 409);
 
-  const staffSignup = await fetch(`${baseUrl}/api/auth/register`, {
+  for (const role of ['doctor', 'driver']) {
+    const response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: `Simulated ${role}`,
+        email: `new.${role}@example.test`,
+        password: 'secure-demo-password',
+        role
+      })
+    });
+    const createdStaffAccount = await response.json();
+
+    assert.equal(response.status, 201);
+    assert.equal(createdStaffAccount.user.role, role);
+    assert.equal(typeof createdStaffAccount.token, 'string');
+    assert.ok(!('password_hash' in createdStaffAccount.user));
+  }
+
+  const adminSignup = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -91,8 +110,10 @@ test('patient registration creates a linked account, issues a token, and rejects
       role: 'admin'
     })
   });
-  assert.equal(staffSignup.status, 403);
+  assert.equal(adminSignup.status, 403);
   assert.ok(getAuditLogs().some((entry) => entry.action === 'create' && entry.actor_role === 'patient'));
+  assert.ok(getAuditLogs().some((entry) => entry.action === 'create' && entry.actor_role === 'doctor'));
+  assert.ok(getAuditLogs().some((entry) => entry.action === 'create' && entry.actor_role === 'driver'));
 });
 
 test('patient registration validates name, email, and minimum password length', async () => {
@@ -108,4 +129,19 @@ test('patient registration validates name, email, and minimum password length', 
     });
     assert.equal(response.status, 400);
   }
+});
+
+test('registration rejects unknown roles', async () => {
+  const response = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Invalid Role',
+      email: 'invalid.role@example.test',
+      password: 'secure-demo-password',
+      role: 'referral'
+    })
+  });
+
+  assert.equal(response.status, 400);
 });

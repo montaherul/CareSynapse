@@ -67,12 +67,13 @@ export function SessionProvider({ children }) {
     }, expectedRole);
   }
 
-  function register({ name, email, password }) {
+  function register({ name, email, password, role }) {
     return createSession('/auth/register', {
       name: name.trim(),
       email: email.trim().toLowerCase(),
-      password
-    }, 'patient');
+      password,
+      role
+    }, role);
   }
 
   function logout() {

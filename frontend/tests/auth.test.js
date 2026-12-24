@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { authenticate, registerPatient } from '../src/services/auth.js'
+import { authenticate, registerAccount } from '../src/services/auth.js'
 
 function response(body, ok = true) {
   return {
@@ -72,25 +72,26 @@ test('authenticate rejects incomplete success responses', async () => {
   )
 })
 
-test('patient registration posts to the register endpoint and returns a patient session', async () => {
+test('registration posts the selected role and returns an authenticated session', async () => {
   let request
-  const session = await registerPatient(
-    { name: 'Patient Name', email: 'PATIENT@EXAMPLE.TEST', password: 'secure-password' },
+  const session = await registerAccount(
+    { name: 'Doctor Name', email: 'DOCTOR@EXAMPLE.TEST', password: 'secure-password', role: 'doctor' },
     async (url, options) => {
       request = { url, options }
       return response({
         token: 'registered-token',
-        user: { id: 'patient-id', name: 'Patient Name', role: 'patient' },
+        user: { id: 'doctor-id', name: 'Doctor Name', role: 'doctor' },
       })
     },
   )
 
   assert.equal(request.url, '/api/auth/register')
   assert.deepEqual(JSON.parse(request.options.body), {
-    name: 'Patient Name',
-    email: 'patient@example.test',
+    name: 'Doctor Name',
+    email: 'doctor@example.test',
     password: 'secure-password',
+    role: 'doctor',
   })
-  assert.equal(session.user.role, 'patient')
+  assert.equal(session.user.role, 'doctor')
   assert.equal(session.token, 'registered-token')
 })

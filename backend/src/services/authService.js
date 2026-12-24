@@ -1,13 +1,15 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { auditServiceAction } from '../middleware/audit.js';
-import { createPatientAccount, findUserByEmail } from '../repositories/usersRepository.js';
+import { createSelfRegisteredAccount, findUserByEmail } from '../repositories/usersRepository.js';
 
+const SELF_REGISTRATION_ROLES = new Set(['patient', 'doctor', 'driver']);
 const AUTH_ERROR = {
   BAD_REQUEST: { status: 400, message: 'Email and password are required.' },
   INVALID_CREDENTIALS: { status: 401, message: 'Invalid email or password.' },
   UNVERIFIED: { status: 403, message: 'Account is not verified.' },
-  PATIENT_SIGNUP_ONLY: { status: 403, message: 'Public registration is limited to patient accounts.' },
+  ADMIN_SIGNUP_DISABLED: { status: 403, message: 'Admin accounts cannot be created through public registration.' },
+  INVALID_ROLE: { status: 400, message: 'Role must be patient, doctor, or driver.' },
   INVALID_NAME: { status: 400, message: 'A name of at most 120 characters is required.' },
   INVALID_EMAIL: { status: 400, message: 'A valid email address is required.' },
   INVALID_PASSWORD: { status: 400, message: 'Password must be at least 8 characters and at most 72 UTF-8 bytes.' },
@@ -66,9 +68,12 @@ export async function login({ email, password }) {
   return { token, user: publicUser };
 }
 
-export async function registerPatient({ name, email, password, role = 'patient' }) {
-  if (role !== 'patient') {
-    throw authError('PATIENT_SIGNUP_ONLY');
+export async function registerAccount({ name, email, password, role = 'patient' }) {
+  if (role === 'admin') {
+    throw authError('ADMIN_SIGNUP_DISABLED');
+  }
+  if (typeof role !== 'string' || !SELF_REGISTRATION_ROLES.has(role)) {
+    throw authError('INVALID_ROLE');
   }
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 120) {
     throw authError('INVALID_NAME');
@@ -91,10 +96,11 @@ export async function registerPatient({ name, email, password, role = 'patient' 
 
   let user;
   try {
-    user = await createPatientAccount({
+    user = await createSelfRegisteredAccount({
       name: name.trim(),
       email: normalizedEmail,
-      passwordHash: await bcrypt.hash(password, 12)
+      passwordHash: await bcrypt.hash(password, 12),
+      role
     });
   } catch (error) {
     if (error.code === '23505') {
@@ -108,7 +114,7 @@ export async function registerPatient({ name, email, password, role = 'patient' 
     action: 'create',
     entityType: 'user',
     entityId: user.id,
-    details: { role: 'patient', selfRegistration: true }
+    details: { role, selfRegistration: true }
   });
   return login({ email: normalizedEmail, password });
 }
