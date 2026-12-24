@@ -59,13 +59,39 @@ export default function useReferralCoordination() {
   );
 
   const rank = useCallback(async (requiredSpecialty = '') => {
-    const input = { hospitals: facilities };
+    const hospitalsById = new Map();
+    for (const facility of facilities) {
+      if (facility?.id) hospitalsById.set(String(facility.id), {
+        id: facility.id,
+        name: facility.name,
+        available_beds: 0
+      });
+    }
+
+    for (const entry of capacity) {
+      const facility = entry?.facility ?? null;
+      if (!facility?.id) continue;
+      const availableBeds = Array.isArray(entry.resources)
+        ? entry.resources.reduce((sum, resource) => (
+          resource?.resource_type === 'bed'
+            ? sum + Number(resource.available ?? 0)
+            : sum
+        ), 0)
+        : 0;
+      hospitalsById.set(String(facility.id), {
+        id: facility.id,
+        name: facility.name,
+        available_beds: Number.isFinite(availableBeds) ? availableBeds : 0
+      });
+    }
+
+    const input = { hospitals: [...hospitalsById.values()] };
     const specialty = typeof requiredSpecialty === 'string'
       ? requiredSpecialty.trim()
       : '';
     if (specialty) input.requiredSpecialty = specialty;
     return rankingTask.execute(() => rankHospitals(input));
-  }, [facilities, rankingTask.execute]);
+  }, [facilities, capacity, rankingTask.execute]);
 
   const loading = (
     facilitiesTask.loading ||

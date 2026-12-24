@@ -65,6 +65,17 @@ export class Pool {
     const statement = sql.replace(/\s+/g, ' ').trim();
     const normalized = statement.toLowerCase();
 
+    if (
+      normalized.includes(' from users ') &&
+      normalized.includes('where patient_id = $1') &&
+      normalized.includes("role = 'patient'")
+    ) {
+      const user = users.find((candidate) =>
+        candidate.role === 'patient' && candidate.patient_id === values[0]
+      );
+      return { rows: user ? [{ id: user.id }] : [], rowCount: user ? 1 : 0 };
+    }
+
     if (normalized.includes(' from users ') && normalized.includes('lower(email) = $1')) {
       const user = users.find((candidate) => candidate.email.toLowerCase() === values[0]);
       return { rows: user ? [{ ...user }] : [], rowCount: user ? 1 : 0 };

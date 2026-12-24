@@ -1,22 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import AppShell from './components/AppShell.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
+import DriverPortal from './pages/DriverPortal.jsx';
 import HospitalReferral from './pages/HospitalReferral.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
-
-function PhasePlaceholder({ label }) {
-  return (
-    <AppShell>
-      <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <h1 className="text-3xl font-semibold">{label}</h1>
-        <p className="mt-3 max-w-2xl text-slate-600">
-          This workspace is ready for the authenticated role flow. The page implementation is scheduled for a later phase.
-        </p>
-      </section>
-    </AppShell>
-  );
-}
 
 export default function AppRoutes() {
   return (
@@ -35,7 +23,7 @@ export default function AppRoutes() {
         path="/driver"
         element={
           <ProtectedRoute roles={['driver']}>
-            <PhasePlaceholder label="Driver Portal" />
+            <DriverPortal />
           </ProtectedRoute>
         }
       />
@@ -43,7 +31,7 @@ export default function AppRoutes() {
         path="/admin"
         element={
           <ProtectedRoute roles={['admin']}>
-            <PhasePlaceholder label="Admin Dashboard" />
+            <AdminDashboard />
           </ProtectedRoute>
         }
       />

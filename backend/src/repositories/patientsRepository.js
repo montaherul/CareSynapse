@@ -13,6 +13,17 @@ export async function getPatientForUser(userId) {
   return result.rows[0] ?? null;
 }
 
+export async function getPatientUserId(patientId) {
+  const result = await getPool().query(
+    `SELECT id
+       FROM users
+      WHERE patient_id = $1 AND role = 'patient'
+      LIMIT 1`,
+    [patientId]
+  );
+  return result.rows[0]?.id ?? null;
+}
+
 export async function listPatientAllergies(patientId) {
   const result = await getPool().query(
     `SELECT id, substance, reaction, source_facility_id, recorded_at

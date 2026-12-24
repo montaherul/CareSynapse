@@ -64,6 +64,70 @@ export async function matchPatients(input) {
   });
 }
 
+export async function setDriverOnline(online) {
+  return apiFetch('/drivers/me/online', {
+    method: 'POST',
+    body: JSON.stringify({ online })
+  });
+}
+
+export async function getOpenAmbulanceRequests() {
+  return apiFetch('/ambulance-requests?scope=open');
+}
+
+export async function acceptAmbulanceRequest(requestId) {
+  return apiFetch(`/ambulance-requests/${encodeURIComponent(requestId)}/accept`, {
+    method: 'POST'
+  });
+}
+
+export async function updateAmbulanceStatus(requestId, status) {
+  return apiFetch(`/ambulance-requests/${encodeURIComponent(requestId)}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status })
+  });
+}
+
+export async function confirmPatientLink(linkId) {
+  return apiFetch(`/admin/patient-links/${encodeURIComponent(linkId)}/confirm`, {
+    method: 'POST'
+  });
+}
+
+export async function rejectPatientLink(linkId) {
+  return apiFetch(`/admin/patient-links/${encodeURIComponent(linkId)}/reject`, {
+    method: 'POST'
+  });
+}
+
+export async function createReferral(input) {
+  return apiFetch('/referrals', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  });
+}
+
+export async function acceptReferral(referralId, input = {}) {
+  return apiFetch(`/referrals/${encodeURIComponent(referralId)}/accept`, {
+    method: 'POST',
+    body: JSON.stringify(input)
+  });
+}
+
+export async function declineReferral(referralId, input = {}) {
+  return apiFetch(`/referrals/${encodeURIComponent(referralId)}/decline`, {
+    method: 'POST',
+    body: JSON.stringify(input)
+  });
+}
+
+export async function requestAmbulance(input) {
+  return apiFetch('/ambulance-requests', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  });
+}
+
 export const careSynapseApi = Object.freeze({
   getFacilities,
   getCapacityBoard,
@@ -73,5 +137,15 @@ export const careSynapseApi = Object.freeze({
   getAdminPatientLinks,
   rankHospitals,
   forecastDemand,
-  matchPatients
+  matchPatients,
+  setDriverOnline,
+  getOpenAmbulanceRequests,
+  acceptAmbulanceRequest,
+  updateAmbulanceStatus,
+  confirmPatientLink,
+  rejectPatientLink,
+  createReferral,
+  acceptReferral,
+  declineReferral,
+  requestAmbulance
 });

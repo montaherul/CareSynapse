@@ -7,8 +7,8 @@ import {
   patientExists,
   setAssessmentOverride
 } from '../repositories/vitalsRepository.js';
-import { getPatientForUser } from '../repositories/patientsRepository.js';
-import { emitEvent } from '../sockets/emitter.js';
+import { getPatientForUser, getPatientUserId } from '../repositories/patientsRepository.js';
+import { emitEventToRooms } from '../sockets/emitter.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CONSCIOUSNESS = new Set(['alert', 'confusion', 'voice', 'pain', 'unresponsive']);
@@ -182,12 +182,16 @@ export async function createVitalsAssessment(user, patientId, input) {
     entityId: result.vitals.id,
     details: { patientId, assessmentId: result.assessment.id, band: result.assessment.band, simulated: true }
   });
-  emitEvent('triage:updated', {
-    patientId,
-    vitalsId: result.vitals.id,
-    assessmentId: result.assessment.id,
-    simulated: true
-  });
+  const patientUserId = await getPatientUserId(patientId);
+  emitEventToRooms(
+    'triage:updated',
+    {
+      assessmentId: result.assessment.id,
+      vitalsId: result.vitals.id,
+      simulated: true
+    },
+    ['role:doctor', 'role:admin', ...(patientUserId ? [`user:${patientUserId}`] : [])]
+  );
   return {
     vitals: markSimulated(result.vitals),
     assessment: markSimulated(result.assessment),
@@ -250,12 +254,16 @@ export async function overrideAssessment(user, patientId, assessmentId, input) {
     entityId: assessment.id,
     details: { patientId, band: assessment.override_band, reason: assessment.override_reason, simulated: true }
   });
-  emitEvent('triage:updated', {
-    patientId,
-    assessmentId: assessment.id,
-    overrideBand: assessment.override_band,
-    simulated: true
-  });
+  const patientUserId = await getPatientUserId(patientId);
+  emitEventToRooms(
+    'triage:updated',
+    {
+      assessmentId: assessment.id,
+      overrideBand: assessment.override_band,
+      simulated: true
+    },
+    ['role:doctor', 'role:admin', ...(patientUserId ? [`user:${patientUserId}`] : [])]
+  );
   return {
     assessment: markSimulated(assessment),
     simulated: true,
