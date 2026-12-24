@@ -76,10 +76,14 @@ after(async () => {
 });
 
 async function loginAs(role) {
+  return loginWithEmail(`${role}@example.test`);
+}
+
+async function loginWithEmail(email) {
   const response = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: `${role}@example.test`, password: credentials })
+    body: JSON.stringify({ email, password: credentials })
   });
   return { response, body: await response.json() };
 }
@@ -114,6 +118,106 @@ test('a patient cannot share another patient’s record and the denial is audite
     entry.actor_id === users.find((user) => user.role === 'patient').id &&
     entry.action === 'denied' &&
     entry.entity_id === patients[1].id
+  ));
+});
+
+test('patient controls shared timeline access and revoke; doctor reads require active share code', async () => {
+  resetFakeDatabase({ users, patients });
+  const owner = await loginAs('patient');
+  const doctor = await loginAs('doctor');
+  const otherPatient = await loginWithEmail('patient-other@example.test');
+  const ownerUser = users.find((user) => user.role === 'patient');
+  const doctorUser = users.find((user) => user.role === 'doctor');
+
+  const created = await fetch(`${baseUrl}/api/patients/${patients[0].id}/share`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${owner.body.token}`,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({ doctorId: doctorUser.id })
+  });
+  const share = await created.json();
+  assert.equal(created.status, 200);
+  assert.equal(typeof share.shareCode, 'string');
+  assert.ok(getAuditLogs().some((entry) =>
+    entry.actor_id === ownerUser.id &&
+    entry.action === 'share' &&
+    entry.entity_type === 'record_share'
+  ));
+
+  const sharedTimeline = await fetch(`${baseUrl}/api/patients/${patients[0].id}/shared-timeline`, {
+    headers: {
+      authorization: `Bearer ${doctor.body.token}`,
+      'x-share-code': share.shareCode
+    }
+  });
+  assert.equal(sharedTimeline.status, 200);
+  assert.equal(sharedTimeline.headers.get('cache-control'), 'no-store');
+  const timeline = await sharedTimeline.json();
+  assert.equal(timeline.patient.id, patients[0].id);
+  assert.deepEqual(timeline.entries, []);
+  assert.deepEqual(timeline.allergies, []);
+  assert.deepEqual(timeline.medications, []);
+  assert.ok(getAuditLogs().some((entry) =>
+    entry.actor_id === doctorUser.id &&
+    entry.action === 'view_record' &&
+    entry.entity_id === patients[0].id &&
+    entry.details.viaShare === true
+  ));
+
+  const otherPatientAccess = await fetch(`${baseUrl}/api/patients/${patients[0].id}/shared-timeline`, {
+    headers: {
+      authorization: `Bearer ${otherPatient.body.token}`,
+      'x-share-code': share.shareCode
+    }
+  });
+  assert.equal(otherPatientAccess.status, 403);
+  assert.ok(getAuditLogs().some((entry) =>
+    entry.actor_id === users.find((user) => user.email === 'patient-other@example.test').id &&
+    entry.action === 'denied' &&
+    entry.entity_id === patients[0].id
+  ));
+
+  const secondShareResponse = await fetch(`${baseUrl}/api/patients/${patients[0].id}/share`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${owner.body.token}`,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({ doctorId: doctorUser.id })
+  });
+  assert.equal(secondShareResponse.status, 200);
+
+  const revoked = await fetch(`${baseUrl}/api/patients/${patients[0].id}/share/revoke`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${owner.body.token}`,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({ doctorId: doctorUser.id })
+  });
+  assert.equal(revoked.status, 200);
+  assert.deepEqual(await revoked.json(), { revoked: true, doctorId: doctorUser.id });
+  assert.equal(getAuditLogs().filter((entry) =>
+    entry.actor_id === ownerUser.id &&
+    entry.action === 'share' &&
+    entry.entity_type === 'record_share' &&
+    entry.details.revoked === true
+  ).length, 2);
+
+  const afterRevoke = await fetch(`${baseUrl}/api/patients/${patients[0].id}/shared-timeline`, {
+    headers: {
+      authorization: `Bearer ${doctor.body.token}`,
+      'x-share-code': share.shareCode
+    }
+  });
+  assert.equal(afterRevoke.status, 403);
+  assert.ok(getAuditLogs().some((entry) =>
+    entry.actor_id === doctorUser.id &&
+    entry.action === 'denied' &&
+    entry.entity_id === patients[0].id &&
+    entry.details.reason === 'shared_access_denied'
   ));
 });
 

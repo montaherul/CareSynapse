@@ -210,6 +210,27 @@ const auditRows = [
   ]
 ];
 
+const resourceRows = [
+  [fixtureId('resource:central-bed'), facilityIds.central, 'bed', 'general', 40, 6, 3, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:central-icu'), facilityIds.central, 'icu', 'general', 8, 1, 1, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:central-oxygen'), facilityIds.central, 'oxygen', 'general', 20, 5, 2, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:central-hdu'), facilityIds.central, 'hdu', 'general', 6, 1, 0, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:district-bed'), facilityIds.district, 'bed', 'general', 25, 4, 2, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:district-icu'), facilityIds.district, 'icu', 'general', 4, 0, 1, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:district-oxygen'), facilityIds.district, 'oxygen', 'general', 12, 3, 1, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:upazila-bed'), facilityIds.upazila, 'bed', 'general', 12, 3, 1, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:upazila-oxygen'), facilityIds.upazila, 'oxygen', 'general', 6, 2, 0, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:clinic-bed'), facilityIds.clinic, 'bed', 'general', 6, 1, 0, 1, FIXTURE_TIMESTAMP],
+  [fixtureId('resource:clinic-oxygen'), facilityIds.clinic, 'oxygen', 'general', 4, 1, 0, 1, FIXTURE_TIMESTAMP]
+];
+
+const scheduleRows = [
+  [fixtureId('schedule:doctor-central-mon'), userIds.doctor, facilityIds.central, 1, '09:00:00', '17:00:00', false],
+  [fixtureId('schedule:doctor-central-wed'), userIds.doctor, facilityIds.central, 3, '09:00:00', '17:00:00', true],
+  [fixtureId('schedule:doctor-central-fri'), userIds.doctor, facilityIds.central, 5, '09:00:00', '13:00:00', false],
+  [fixtureId('schedule:doctor-district-tue'), userIds.doctor, facilityIds.district, 2, '09:00:00', '17:00:00', false]
+];
+
 function makeRandom(seed) {
   let state = seed >>> 0;
   return () => {
@@ -299,6 +320,18 @@ async function applyFixtures(client) {
       ['id', 'name', 'email', 'password_hash', 'role', 'facility_id', 'patient_id', 'is_verified', 'is_online', 'created_at'],
       userRows,
       'users.email = EXCLUDED.email AND users.role = EXCLUDED.role'
+    ),
+    buildInsert(
+      'facility_resources',
+      ['id', 'facility_id', 'resource_type', 'specialty', 'total', 'available', 'upcoming_free', 'version', 'updated_at'],
+      resourceRows,
+      'facility_resources.facility_id = EXCLUDED.facility_id AND facility_resources.resource_type = EXCLUDED.resource_type AND facility_resources.specialty = EXCLUDED.specialty'
+    ),
+    buildInsert(
+      'doctor_schedules',
+      ['id', 'doctor_id', 'facility_id', 'day_of_week', 'start_time', 'end_time', 'is_on_call'],
+      scheduleRows,
+      'doctor_schedules.doctor_id = EXCLUDED.doctor_id AND doctor_schedules.facility_id = EXCLUDED.facility_id AND doctor_schedules.day_of_week = EXCLUDED.day_of_week AND doctor_schedules.start_time = EXCLUDED.start_time'
     ),
     buildInsert(
       'patient_links',

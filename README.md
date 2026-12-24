@@ -2,34 +2,42 @@
 
 **No patient travels blind.**
 
-Initial monorepo scaffold for a simulated four-facility healthcare coordination demo. All demo data and UI must be labelled simulated. CareSynapse does not make diagnoses.
+CareSynapse is a healthcare-coordination prototype for a simulated four-facility network. It supports patient record sharing, triage workflow, hospital capacity and referral coordination, and ambulance status tracking. All demo data and UI must be labelled simulated. CareSynapse does not make diagnoses.
 
 ## Structure
 
 - `frontend/` — React, Vite, Tailwind, React Router, Recharts, and QR support.
 - `backend/` — Express, Socket.IO, API layers, PostgreSQL config, and backend-only OpenAPI/Swagger.
 - `database/` — supplied PostgreSQL schema, seed entry point, and DB diagram.
-- `ai/` — pure JavaScript algorithm modules and their tests (implementation is a later step).
+- `ai/` — pure JavaScript NEWS2, duplicate matching, hospital ranking, forecasting, and related algorithm modules with tests.
 
 Backend request flow: routes → controllers → services → repositories. Keep all SQL in repositories.
 
 ## Local setup
 
 1. Use Node.js 20 or newer.
-2. Copy `.env.example` to `backend/.env` and set `DATABASE_URL`, `JWT_SECRET`, and `PORT`. Keep credentials out of tracked files.
-3. Install packages: `npm ci` (or `npm install` when updating dependencies).
-4. Apply the supplied `database/schema.sql` once in the Supabase SQL Editor.
-5. Run `npm run dev`; Vite is at `http://localhost:5173`, with `/api` and Socket.IO proxied to Express on port 3000.
-6. Check `http://localhost:3000/api/health`. The initial response is `{ "ok": true }`.
-7. Build with `npm run build`, then run `npm start` with `NODE_ENV=production` to serve the frontend, REST API, and Socket.IO from the same Express origin.
+2. Copy `.env.example` to `backend/.env` and set `DATABASE_URL`, `JWT_SECRET`, and `PORT`. Never commit real credentials.
+3. Install dependencies with `npm ci`.
+4. Apply `database/schema.sql` once to the target PostgreSQL database (for Supabase, use the SQL Editor). Do not rerun it over an existing schema.
+5. Seed the simulated fixtures only when you have confirmed the target database. Seeding requires `CARESYNAPSE_ALLOW_SEED=true`; a non-loopback database also requires `CARESYNAPSE_ALLOW_REMOTE_SEED=true`.
+6. Run `npm run dev`; Vite is available at `http://localhost:5173`, with `/api` and Socket.IO proxied to Express on port 3000.
+7. Check `http://localhost:3000/api/health` for `{ "ok": true }`.
+8. Run `npm run build`, then `npm start` with `NODE_ENV=production` to serve the React build, REST API, and Socket.IO from one Express origin.
 
-Root scripts are `dev`, `build`, `start`, `seed`, and `test`. `npm test` runs the available checks.
+Root scripts are `dev`, `build`, `start`, `seed`, and `test`. `npm test` runs the automated test suite.
 
 ## Seed data and demo logins
 
-Apply `database/schema.sql` once to the target PostgreSQL database before seeding. The seed uses stable simulated fixture IDs and upserts only those rows; the demo reset endpoint never truncates unrelated data.
+The deterministic seed creates four simulated facilities and role accounts, Rahima's simulated patient record and duplicate link, facility resources and schedules, a sample share/audit entry, and 90 days of simulated demand. It uses stable fixture IDs and updates only its own fixtures. The admin demo-reset endpoint re-applies these fixture upserts; it does not truncate unrelated data or erase runtime-created records.
 
-`npm run seed` reads `DATABASE_URL` from `backend/.env` and is disabled by default. To run it against a loopback-only test database, explicitly set `CARESYNAPSE_ALLOW_SEED=true`. A non-loopback database additionally requires `CARESYNAPSE_ALLOW_REMOTE_SEED=true`; verify the target carefully before opting in. Do not run seeding against a shared database without authorization.
+`npm run seed` reads `DATABASE_URL` from `backend/.env` and is disabled unless explicitly enabled. In PowerShell, for an isolated local database:
+
+```powershell
+$env:CARESYNAPSE_ALLOW_SEED = "true"
+npm run seed
+```
+
+For a remote database, set `CARESYNAPSE_ALLOW_REMOTE_SEED=true` as well. Verify the database target and get authorization before seeding a shared database.
 
 All four simulated accounts use password `123`:
 
@@ -42,7 +50,20 @@ All four simulated accounts use password `123`:
 
 Seeded data and UI must be labeled simulated. CareSynapse does not provide diagnoses.
 
-Swagger UI is at `/api/docs`; the backend-only OpenAPI document is at `/api/openapi.yaml`.
+## Backend API
+
+Protected routes require `Authorization: Bearer <JWT>`. Login is `POST /api/auth/login` with `{ "email": "...", "password": "..." }`.
+
+- **Patient:** `GET /api/patients/me/timeline`; list/create self encounters at `/api/patients/me/encounters`; create and revoke consent at `/api/patients/:id/share` and `/api/patients/:id/share/revoke`.
+- **Doctor shared record:** `GET /api/patients/:id/shared-timeline` with the share code in the `x-share-code` header. Access is limited to an active share granted to that doctor.
+- **Vitals/triage:** `POST` and `GET /api/patients/:patientId/vitals`; `GET /api/patients/:patientId/triage`; clinician/admin override at `/api/patients/:patientId/triage/:assessmentId/override`. NEWS2 is triage support only, not a diagnosis.
+- **Capacity/referrals/ambulance:** facility capacity and schedule-conflict routes, referral create/accept/decline, ambulance request/accept/status, and driver availability routes.
+- **Administration:** `GET /api/admin/audit-logs` (admin only); list/confirm/reject duplicate-link candidates at `/api/admin/patient-links`; reset deterministic fixtures at `POST /api/admin/demo-reset` (admin only).
+- **AI utilities:** `/api/ai/news2`, `/api/ai/match`, `/api/ai/rank-hospitals`, `/api/ai/forecast`, and evaluation/stretch endpoints.
+
+Sensitive API responses disable caching. Patient record views, sharing actions, and denied access are audited. Successful referral, capacity, ambulance, triage, and patient-link changes can emit Socket.IO updates.
+
+Swagger UI is at `/api/docs`; the OpenAPI document is at `/api/openapi.yaml`.
 
 ## Live deployment
 

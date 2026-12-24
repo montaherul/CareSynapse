@@ -35,6 +35,18 @@ export async function listPatientMedications(patientId) {
   return result.rows;
 }
 
+export async function getPatientById(patientId) {
+  const result = await getPool().query(
+    `SELECT id, full_name, date_of_birth, gender, phone_masked,
+            nid_masked, blood_group, source_facility_id,
+            completeness_score, created_at
+       FROM patients
+      WHERE id = $1`,
+    [patientId]
+  );
+  return result.rows[0] ?? null;
+}
+
 export async function getUserById(userId) {
   const result = await getPool().query(
     'SELECT id, role FROM users WHERE id = $1',

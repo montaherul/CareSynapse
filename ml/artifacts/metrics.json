@@ -1,0 +1,19 @@
+{
+  "disclosure": "Simulated/synthetic evaluation for hackathon demo; NEWS2 is a clinical rule, not a diagnosis.",
+  "matcher_metrics": {
+    "threshold": 0.7,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 1,
+    "fp": 0,
+    "fn": 0
+  },
+  "forecast_mae_by_model": {
+    "seasonal_naive": 9.0,
+    "moving_avg_7d": 10.7143,
+    "linear_regression": 9.8543
+  },
+  "forecast_best_model": "seasonal_naive",
+  "surge_alert": true
+}
