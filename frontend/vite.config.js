@@ -11,10 +11,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/api': {
-        target: 'https://caresynapse.onrender.com',
-        changeOrigin: true,
-        secure: true,
+      '/api': 'http://127.0.0.1:3000',
+      '/socket.io': {
+        target: 'http://127.0.0.1:3000',
+        ws: true,
       },
     },
   },

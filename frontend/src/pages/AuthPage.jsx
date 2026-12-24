@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Ambulance,
@@ -10,7 +11,8 @@ import {
   Stethoscope,
   UserRound,
 } from 'lucide-react'
-import { authenticate, registerPatient } from '../services/auth'
+import { getDefaultRoute } from '../components/ProtectedRoute.jsx'
+import { useSession } from '../context/SessionContext.jsx'
 
 const ROLE_OPTIONS = [
   { id: 'patient', label: 'Patient', icon: UserRound },
@@ -19,38 +21,50 @@ const ROLE_OPTIONS = [
   { id: 'admin', label: 'Admin', icon: ShieldCheck },
 ]
 
-const SESSION_KEY = 'caresynapse_user'
-const TOKEN_KEY = 'caresynapse_token'
-
 export default function AuthPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login, register, loading, error, clearError, isAuthenticated, user } = useSession()
   const [mode, setMode] = useState('login')
   const [role, setRole] = useState('patient')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const [error, setError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      const destination = location.state?.from?.pathname || getDefaultRoute(user?.role)
+      navigate(destination, { replace: true })
+    }
+  }, [isAuthenticated, location.state, navigate, user?.role])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError('')
-
-    if (mode === 'register') {
-      setError('Account creation is not available yet. Sign in with a seeded demo account.')
-      return
-    }
-
-    setSubmitting(true)
+    clearError()
     try {
-      const { token, user } = mode === 'register'
-        ? await registerPatient(form)
-        : await authenticate({ ...form, role })
-      localStorage.setItem(TOKEN_KEY, token)
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user))
-      navigate('/home')
-    } catch (loginError) {
-      setError(loginError.message)
-    } finally {
-      setSubmitting(false)
+      const authenticatedUser = mode === 'register'
+        ? await register(form)
+        : await login(form.email, form.password, role)
+      const destination = location.state?.from?.pathname || getDefaultRoute(authenticatedUser.role)
+      navigate(destination, { replace: true })
+    } catch {
+      // SessionContext exposes the user-facing error.
+    }
+  }
+
+  const handleContinueAs = async (selectedRole) => {
+    setRole(selectedRole)
+    clearError()
+    if (mode === 'register') return
+
+    try {
+      const authenticatedUser = await login(
+        `${selectedRole}@caresynapse.invalid`,
+        '123',
+        selectedRole
+      )
+      const destination = location.state?.from?.pathname || getDefaultRoute(authenticatedUser.role)
+      navigate(destination, { replace: true })
+    } catch {
+      // SessionContext exposes the user-facing error.
     }
   }
 
@@ -108,7 +122,7 @@ export default function AuthPage() {
                     onClick={() => {
                       setMode(item)
                       if (item === 'register') setRole('patient')
-                      setError('')
+                      clearError()
                     }}
                     className={`relative rounded-full px-5 py-1.5 text-xs font-medium transition ${
                       mode === item ? 'text-cream-soft' : 'text-ink-muted hover:text-ink'
@@ -201,6 +215,7 @@ export default function AuthPage() {
                     required
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    minLength={mode === 'register' ? 8 : undefined}
                     placeholder="••••••••"
                     className="w-full rounded-2xl bg-card py-3 pl-10 pr-4 text-sm text-ink outline-none ring-1 ring-border-soft transition focus:ring-2 focus:ring-slate-lavender"
                   />
@@ -230,10 +245,10 @@ export default function AuthPage() {
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.985 }}
                 type="submit"
-                disabled={submitting}
+                disabled={loading}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-espresso py-3.5 text-sm font-medium text-cream-soft shadow-sm transition hover:bg-espresso-soft"
               >
-                {submitting
+                {loading
                   ? mode === 'register' ? 'Creating Account…' : 'Signing In…'
                   : mode === 'login'
                   ? `Sign In as ${role.charAt(0).toUpperCase() + role.slice(1)}`
@@ -260,15 +275,13 @@ export default function AuthPage() {
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.97 }}
                       type="button"
-                      onClick={() => {
-                        setRole(option.id)
-                        setError('')
-                      }}
+                      onClick={() => handleContinueAs(option.id)}
+                      disabled={loading}
                       className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs transition ${
                         active
                           ? 'bg-slate-lavender font-medium text-white shadow-sm'
                           : 'bg-card text-ink-muted ring-1 ring-border-soft hover:text-ink'
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <Icon className="h-3.5 w-3.5" />
                       {option.label}
