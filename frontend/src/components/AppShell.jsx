@@ -1,4 +1,14 @@
 import { Link, NavLink } from 'react-router-dom';
+import {
+  Activity,
+  Ambulance,
+  Building2,
+  ClipboardCheck,
+  FileText,
+  LayoutGrid,
+  ShieldCheck,
+  Users
+} from 'lucide-react';
 import { useSession } from '../context/SessionContext.jsx';
 
 const NAV_ITEMS = [
@@ -8,6 +18,17 @@ const NAV_ITEMS = [
   { role: 'admin', to: '/admin', label: 'Admin Dashboard' }
 ];
 
+const ADMIN_SECTIONS = [
+  { id: 'admin-overview', label: 'Overview', icon: LayoutGrid },
+  { id: 'admin-capacity', label: 'Capacity board', icon: Building2 },
+  { id: 'admin-ambulance', label: 'Ambulance activity', icon: Ambulance },
+  { id: 'admin-referrals', label: 'Referrals', icon: FileText },
+  { id: 'admin-links', label: 'Patient links', icon: Users },
+  { id: 'admin-audit', label: 'Audit logs', icon: ShieldCheck },
+  { id: 'admin-forecast', label: 'Demand forecast', icon: Activity },
+  { id: 'admin-matching', label: 'Duplicate matcher', icon: ClipboardCheck }
+];
+
 export default function AppShell({ children }) {
   const { user, logout } = useSession();
 
@@ -15,7 +36,8 @@ export default function AppShell({ children }) {
     logout();
   }
 
-  const navigation = NAV_ITEMS.filter((item) => item.role === user?.role);
+  const isAdmin = user?.role === 'admin';
+  const navigation = NAV_ITEMS.filter((item) => item.role === user?.role && !isAdmin);
 
   return (
     <div className="raisa-shell min-h-screen bg-cream-soft text-ink">
@@ -85,7 +107,37 @@ export default function AppShell({ children }) {
         </div>
       </div>
 
-      <main className="raisa-content">{children}</main>
+      <div className={isAdmin ? 'flex min-h-[calc(100vh-106px)] flex-col lg:flex-row' : ''}>
+        {isAdmin && (
+          <aside className="border-b border-border-soft bg-cream-soft p-3 lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-6">
+            <div className="hidden lg:block">
+              <h2 className="font-heading text-2xl font-bold text-ink">Operations</h2>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                Admin workspace
+              </p>
+            </div>
+            <nav
+              aria-label="Admin dashboard sections"
+              className="flex gap-2 overflow-x-auto lg:mt-8 lg:flex-col lg:overflow-visible"
+            >
+              {ADMIN_SECTIONS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    className="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-xs font-medium text-ink-muted transition hover:bg-card-warm hover:text-ink lg:text-sm"
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="whitespace-nowrap">{item.label}</span>
+                  </a>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
+        <main className={`raisa-content ${isAdmin ? 'min-w-0 flex-1' : ''}`}>{children}</main>
+      </div>
     </div>
   );
 }
