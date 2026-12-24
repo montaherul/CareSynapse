@@ -9,15 +9,22 @@ const buildOutput = fileURLToPath(new URL('../dist', import.meta.url))
 export default defineConfig({
   root: frontendRoot,
   plugins: [react(), tailwindcss()],
+
   server: {
+    host: '0.0.0.0',
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
       '/socket.io': {
-        target: 'http://127.0.0.1:3000',
+        target: 'http://localhost:3000',
+        changeOrigin: true,
         ws: true,
       },
     },
   },
+
   build: {
     outDir: buildOutput,
     emptyOutDir: true,

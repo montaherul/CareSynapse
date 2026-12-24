@@ -9,7 +9,7 @@ import HomePage from './pages/HomePage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import { useSession } from './context/SessionContext.jsx';
 import Landing from './pages/Landing.jsx';
-
+import CareAssistant from './components/CareAssistant.jsx';
 export default function AppRoutes() {
   const { user } = useSession();
 
@@ -23,8 +23,11 @@ export default function AppRoutes() {
         path="/home"
         element={
           <ProtectedRoute roles={['patient']}>
-            <HomePage user={user} />
-          </ProtectedRoute>
+  <>
+    <HomePage user={user} />
+    <CareAssistant />
+  </>
+</ProtectedRoute>
         }
       />
 
