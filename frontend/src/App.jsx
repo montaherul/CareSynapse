@@ -1,5 +1,27 @@
-import AppRoutes from './routes.jsx';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import SmoothScroll from './components/SmoothScroll'
+import AuthPage from './pages/AuthPage'
+import HomePage from './pages/HomePage'
+
+function ProtectedHome() {
+  const user = localStorage.getItem('caresynapse_user')
+  const token = localStorage.getItem('caresynapse_token')
+  if (!user || !token) {
+    return <Navigate to="/" replace />
+  }
+  return <HomePage />
+}
 
 export default function App() {
-  return <AppRoutes />;
+  return (
+    <SmoothScroll>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<AuthPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/home" element={<ProtectedHome />} />
+        </Routes>
+      </BrowserRouter>
+    </SmoothScroll>
+  )
 }

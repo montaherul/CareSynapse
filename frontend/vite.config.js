@@ -9,6 +9,15 @@ const buildOutput = fileURLToPath(new URL('../dist', import.meta.url))
 export default defineConfig({
   root: frontendRoot,
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://caresynapse.onrender.com',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
   build: {
     outDir: buildOutput,
     emptyOutDir: true,
