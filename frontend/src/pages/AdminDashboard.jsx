@@ -150,7 +150,8 @@ export default function AdminDashboard({ user = {} }) {
   const navigate = useNavigate()
   const { logout } = useSession() || {}
   const { isDesktop, sidebarOpen, setSidebarOpen } = useResponsiveSidebar()
-  const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
+  const brandFont = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
+  const displayFont = { fontFamily: 'var(--font-playfair)' }
   const displayName = user.name || 'Administrator'
   const initials = displayName
     .split(' ')
@@ -267,7 +268,7 @@ export default function AdminDashboard({ user = {} }) {
               <ShieldCheck size={22} />
             </div>
             <div>
-              <div className="text-xl leading-none" style={serif}>
+              <div className="text-xl leading-none" style={brandFont}>
                 <span className="font-semibold">Care</span>
                 <span className="italic text-[#726F8C]">Synapse</span>
               </div>
@@ -287,7 +288,7 @@ export default function AdminDashboard({ user = {} }) {
 
           {/* Greeting */}
           <div>
-            <h1 className="text-3xl font-bold leading-[1.08] text-[#1E1715]" style={serif}>
+            <h1 className="text-3xl font-bold leading-[1.08] text-[#1E1715]" style={displayFont}>
               Welcome back,
               <br />
               <span className="italic font-normal">{displayName}</span>
@@ -340,7 +341,7 @@ export default function AdminDashboard({ user = {} }) {
             <p className="text-[10px] uppercase tracking-[0.08em] text-[#C8C5DB]">
               System Status
             </p>
-            <p className="text-lg font-medium mt-1 leading-snug" style={serif}>
+            <p className="font-subhead text-lg mt-1 leading-snug">
               {maintenanceMode ? 'Maintenance mode enabled' : 'All clinical services online'}
             </p>
           </div>
@@ -435,7 +436,7 @@ export default function AdminDashboard({ user = {} }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                       Platform Overview
                     </h2>
                     <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -458,7 +459,7 @@ export default function AdminDashboard({ user = {} }) {
                       <span className="text-[11px] uppercase tracking-[0.08em]">Total Users</span>
                       <Users size={16} className="text-[#8E8BA7]" />
                     </div>
-                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={displayFont}>
                       {users.length}
                     </p>
                     <p className="text-xs text-[#6B5F59]">Patients, doctors & drivers</p>
@@ -469,7 +470,7 @@ export default function AdminDashboard({ user = {} }) {
                       <span className="text-[11px] uppercase tracking-[0.08em]">KYC Queue</span>
                       <UserCheck size={16} className="text-[#8E8BA7]" />
                     </div>
-                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={displayFont}>
                       {pendingKycCount}
                     </p>
                     <p className="text-xs text-[#6B5F59]">Awaiting admin approval</p>
@@ -480,7 +481,7 @@ export default function AdminDashboard({ user = {} }) {
                       <span className="text-[11px] uppercase tracking-[0.08em]">Active Trips</span>
                       <Ambulance size={16} className="text-[#8E8BA7]" />
                     </div>
-                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={displayFont}>
                       {activeTripCount}
                     </p>
                     <p className="text-xs text-[#6B5F59]">{liveTrips.length} total logged trips</p>
@@ -491,7 +492,7 @@ export default function AdminDashboard({ user = {} }) {
                       <span className="text-[11px] uppercase tracking-[0.08em]">API Status</span>
                       <Activity size={16} />
                     </div>
-                    <p className="text-4xl font-bold" style={serif}>
+                    <p className="text-4xl font-bold" style={displayFont}>
                       {maintenanceMode ? 'Paused' : '99.9%'}
                     </p>
                     <p className="text-xs text-[#D6CFC9]">Render backend connected</p>
@@ -502,7 +503,7 @@ export default function AdminDashboard({ user = {} }) {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="lg:col-span-2 rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={serif}>
+                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={displayFont}>
                         Recent System Activity
                       </h3>
                       <button
@@ -534,7 +535,7 @@ export default function AdminDashboard({ user = {} }) {
 
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-6 space-y-4">
                     <div>
-                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={serif}>
+                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={displayFont}>
                         Quick Actions
                       </h3>
                       <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
@@ -596,7 +597,7 @@ export default function AdminDashboard({ user = {} }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                       User Directory
                     </h2>
                     <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -692,7 +693,7 @@ export default function AdminDashboard({ user = {} }) {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Verifications & KYC Queue
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -722,7 +723,7 @@ export default function AdminDashboard({ user = {} }) {
                             {item.status}
                           </span>
                         </div>
-                        <h3 className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                        <h3 className="text-xl font-semibold text-[#1E1715]" style={displayFont}>
                           {item.name}
                         </h3>
                         <p className="text-sm text-[#4A403B]">{item.credential}</p>
@@ -761,7 +762,7 @@ export default function AdminDashboard({ user = {} }) {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Ambulance Fleet Monitor
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -772,7 +773,7 @@ export default function AdminDashboard({ user = {} }) {
                 {liveTrips.length === 0 ? (
                   <div className="rounded-3xl bg-white border border-[#E5DFD6] p-12 text-center space-y-2">
                     <Ambulance size={28} className="mx-auto text-[#8E8BA7]" />
-                    <p className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                    <p className="text-xl font-semibold text-[#1E1715]" style={displayFont}>
                       No live dispatch trips logged yet
                     </p>
                     <p className="text-sm text-[#6B5F59]">
@@ -822,7 +823,7 @@ export default function AdminDashboard({ user = {} }) {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     System & Audit Logs
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -870,7 +871,7 @@ export default function AdminDashboard({ user = {} }) {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Admin Settings
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">

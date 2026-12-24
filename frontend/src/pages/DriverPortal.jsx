@@ -149,7 +149,8 @@ function TripProgress({ status }) {
 export default function DriverPortal() {
   const { user, logout } = useSession() || {};
   const { isDesktop, sidebarOpen, setSidebarOpen } = useResponsiveSidebar();
-  const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
+  const brandFont = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
+  const displayFont = { fontFamily: 'var(--font-playfair)' };
 
   const driverName = user?.name || user?.full_name || user?.email || 'Driver';
   const driverEmail = user?.email || 'Not provided';
@@ -338,7 +339,7 @@ export default function DriverPortal() {
                 <Ambulance size={20} />
               </div>
               <div>
-                <div className="text-xl leading-none" style={serif}>
+                <div className="text-xl leading-none" style={brandFont}>
                   <span className="font-semibold">Care</span>
                   <span className="italic text-[#726F8C]">Synapse</span>
                 </div>
@@ -373,7 +374,7 @@ export default function DriverPortal() {
               )}
               <div className="min-w-0">
                 <p className="text-xs text-[#7D7069]">Signed in as</p>
-                <h1 className="text-xl font-bold leading-tight text-[#1E1715] truncate" style={serif}>
+                <h1 className="text-xl font-bold leading-tight text-[#1E1715] truncate" style={displayFont}>
                   {driverName}
                 </h1>
               </div>
@@ -427,7 +428,7 @@ export default function DriverPortal() {
             <p className="text-[10px] uppercase tracking-[0.08em] text-[#C8C5DB]">
               Availability
             </p>
-            <p className="text-lg font-medium mt-1 leading-snug" style={serif}>
+            <p className="font-subhead text-lg mt-1 leading-snug">
               {online === true ? 'Accepting live dispatches' : 'Currently offline'}
             </p>
           </div>
@@ -581,7 +582,7 @@ export default function DriverPortal() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                    <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                       Driver Overview
                     </h2>
                     <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -613,7 +614,7 @@ export default function DriverPortal() {
                       <span className="text-[11px] uppercase tracking-[0.08em]">Available Requests</span>
                       <Radio size={16} className="text-[#8E8BA7]" />
                     </div>
-                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={displayFont}>
                       {loading ? '—' : openRequests.length}
                     </p>
                     <p className="text-xs text-[#6B5F59]">Open dispatch requests</p>
@@ -624,7 +625,7 @@ export default function DriverPortal() {
                       <span className="text-[11px] uppercase tracking-[0.08em]">Active Trips</span>
                       <Navigation size={16} className="text-[#8E8BA7]" />
                     </div>
-                    <p className="text-4xl font-bold text-[#1E1715]" style={serif}>
+                    <p className="text-4xl font-bold text-[#1E1715]" style={displayFont}>
                       {loading ? '—' : activeTrips.length}
                     </p>
                     <p className="text-xs text-[#6B5F59]">Accepted, en route, or picked up</p>
@@ -635,7 +636,7 @@ export default function DriverPortal() {
                       <span className="text-[11px] uppercase tracking-[0.08em]">Completed Trips</span>
                       <CheckCircle2 size={16} />
                     </div>
-                    <p className="text-4xl font-bold" style={serif}>
+                    <p className="text-4xl font-bold" style={displayFont}>
                       {loading ? '—' : completedTrips.length}
                     </p>
                     <p className="text-xs text-[#D6CFC9]">Confirmed completed by backend</p>
@@ -650,7 +651,7 @@ export default function DriverPortal() {
                         <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                           Current Active Trip
                         </p>
-                        <h3 className="text-xl font-semibold text-[#1E1715] mt-0.5 break-all" style={serif}>
+                        <h3 className="text-xl font-semibold text-[#1E1715] mt-0.5 break-all" style={displayFont}>
                           {activeTrip.id}
                         </h3>
                       </div>
@@ -685,7 +686,7 @@ export default function DriverPortal() {
                 className="space-y-5"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Available Requests
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -700,7 +701,7 @@ export default function DriverPortal() {
                 ) : openRequests.length === 0 ? (
                   <div className="rounded-3xl bg-white border border-dashed border-[#DDD5C9] p-10 text-center space-y-2">
                     <Radio size={24} className="mx-auto text-[#8E8BA7]" />
-                    <p className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                    <p className="text-xl font-semibold text-[#1E1715]" style={displayFont}>
                       No open requests right now
                     </p>
                     <p className="text-sm text-[#6B5F59]">
@@ -719,7 +720,7 @@ export default function DriverPortal() {
                             <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                               Request ID
                             </p>
-                            <h3 className="text-lg font-semibold text-[#1E1715] break-all" style={serif}>
+                            <h3 className="text-lg font-semibold text-[#1E1715] break-all" style={displayFont}>
                               {req.id}
                             </h3>
                           </div>
@@ -791,7 +792,7 @@ export default function DriverPortal() {
                 className="space-y-5"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Active Trip
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -802,7 +803,7 @@ export default function DriverPortal() {
                 {!activeTrip ? (
                   <div className="rounded-3xl bg-white border border-dashed border-[#DDD5C9] p-10 text-center space-y-2">
                     <Ambulance size={26} className="mx-auto text-[#8E8BA7]" />
-                    <p className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                    <p className="text-xl font-semibold text-[#1E1715]" style={displayFont}>
                       No active trip
                     </p>
                     <p className="text-sm text-[#6B5F59]">
@@ -816,7 +817,7 @@ export default function DriverPortal() {
                         <p className="text-[10px] uppercase tracking-[0.08em] text-[#7D7069]">
                           Trip ID
                         </p>
-                        <h3 className="text-2xl font-semibold text-[#1E1715] break-all" style={serif}>
+                        <h3 className="text-2xl font-semibold text-[#1E1715] break-all" style={displayFont}>
                           {activeTrip.id}
                         </h3>
                       </div>
@@ -915,7 +916,7 @@ export default function DriverPortal() {
                 className="space-y-5"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Trip History
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -930,7 +931,7 @@ export default function DriverPortal() {
                 ) : tripHistory.length === 0 ? (
                   <div className="rounded-3xl bg-white border border-dashed border-[#DDD5C9] p-10 text-center space-y-2">
                     <History size={24} className="mx-auto text-[#8E8BA7]" />
-                    <p className="text-xl font-semibold text-[#1E1715]" style={serif}>
+                    <p className="text-xl font-semibold text-[#1E1715]" style={displayFont}>
                       No previous trips yet
                     </p>
                     <p className="text-sm text-[#6B5F59]">
@@ -980,7 +981,7 @@ export default function DriverPortal() {
                 className="space-y-5"
               >
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={serif}>
+                  <h2 className="text-3xl md:text-4xl font-semibold text-[#1E1715]" style={displayFont}>
                     Driver Profile
                   </h2>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[#6B5F59] mt-1">
@@ -1002,7 +1003,7 @@ export default function DriverPortal() {
                       </div>
                     )}
                     <div>
-                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={serif}>
+                      <h3 className="text-2xl font-semibold text-[#1E1715]" style={displayFont}>
                         {driverName}
                       </h3>
                       <span
