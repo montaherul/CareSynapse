@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import SmoothScroll from './components/SmoothScroll'
 import AuthPage from './pages/AuthPage'
 import HomePage from './pages/HomePage'
+import CareAssistant from './components/CareAssistant'
+
 
 function ProtectedHome() {
   const user = localStorage.getItem('caresynapse_user')
@@ -9,7 +11,12 @@ function ProtectedHome() {
   if (!user || !token) {
     return <Navigate to="/" replace />
   }
-  return <HomePage />
+    return (
+    <>
+      <HomePage />
+      <CareAssistant />
+    </>
+  )
 }
 
 export default function App() {
