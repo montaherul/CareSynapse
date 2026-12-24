@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import DoctorDashboard from './DoctorDashboard'
+import AmbulanceTrips from './AmbulanceTrips'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../context/SessionContext.jsx'
@@ -831,6 +832,12 @@ export default function HomePage({ user: sessionUser }) {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
             >
+              {(activeTab === 'Trips' || activeNav === 'ambulance') ? (
+                <div className="mt-8">
+                  <AmbulanceTrips user={user} />
+                </div>
+              ) : (
+              <>
               <div className="mt-8 flex items-center justify-between">
                 <h2 className="font-heading text-3xl font-bold text-ink">
                   My Recent Hospital Visits
@@ -994,6 +1001,8 @@ export default function HomePage({ user: sessionUser }) {
                   </div>
                 </div>
               </div>
+              </>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
