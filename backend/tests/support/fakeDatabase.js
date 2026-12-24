@@ -4,6 +4,9 @@ let users = [];
 let patients = [];
 let auditLogs = [];
 let encounters = [];
+let shares = [];
+let allergies = [];
+let medications = [];
 let facilities = [];
 let resources = [];
 let schedules = [];
@@ -16,6 +19,9 @@ export function resetFakeDatabase(fixtures = {}) {
   patients = fixtures.patients ?? [];
   auditLogs = [];
   encounters = [];
+  shares = (fixtures.shares ?? []).map((row) => ({ ...row }));
+  allergies = (fixtures.allergies ?? []).map((row) => ({ ...row }));
+  medications = (fixtures.medications ?? []).map((row) => ({ ...row }));
   facilities = (fixtures.facilities ?? []).map((row) => ({ ...row }));
   resources = (fixtures.resources ?? []).map((row) => ({ ...row }));
   schedules = (fixtures.schedules ?? []).map((row) => ({ ...row }));
@@ -78,6 +84,21 @@ export class Pool {
       return { rows: patient ? [{ ...patient }] : [], rowCount: patient ? 1 : 0 };
     }
 
+    if (normalized.includes(' from patients ') && normalized.includes('where id = $1')) {
+      const patient = patients.find((candidate) => candidate.id === values[0]);
+      return { rows: patient ? [{ ...patient }] : [], rowCount: patient ? 1 : 0 };
+    }
+
+    if (normalized.includes(' from allergies ') && normalized.includes('where patient_id = $1')) {
+      const rows = allergies.filter((row) => row.patient_id === values[0]).map((row) => ({ ...row }));
+      return { rows, rowCount: rows.length };
+    }
+
+    if (normalized.includes(' from medications ') && normalized.includes('where patient_id = $1')) {
+      const rows = medications.filter((row) => row.patient_id === values[0]).map((row) => ({ ...row }));
+      return { rows, rowCount: rows.length };
+    }
+
     if (normalized.includes(' from encounters ') && normalized.includes('where patient_id = $1')) {
       const rows = encounters
         .filter((encounter) => encounter.patient_id === values[0])
@@ -127,7 +148,31 @@ export class Pool {
         expires_at: null,
         created_at: new Date().toISOString()
       };
+      shares.push(share);
       return { rows: [share], rowCount: 1 };
+    }
+
+    if (normalized.includes(' from record_shares ') && normalized.includes('where patient_id = $1')) {
+      const [patientId, doctorId, shareCode] = values;
+      const share = shares.find((candidate) =>
+        candidate.patient_id === patientId &&
+        candidate.doctor_id === doctorId &&
+        candidate.share_code === shareCode &&
+        candidate.status === 'active' &&
+        (!candidate.expires_at || new Date(candidate.expires_at) > new Date())
+      );
+      return { rows: share ? [{ ...share }] : [], rowCount: share ? 1 : 0 };
+    }
+
+    if (normalized.startsWith('update record_shares')) {
+      const [patientId, doctorId] = values;
+      const revoked = shares.filter((candidate) =>
+        candidate.patient_id === patientId &&
+        candidate.doctor_id === doctorId &&
+        candidate.status === 'active'
+      );
+      for (const share of revoked) share.status = 'revoked';
+      return { rows: revoked.map((share) => ({ ...share })), rowCount: revoked.length };
     }
 
     if (normalized.includes('from facilities')) {

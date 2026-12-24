@@ -156,6 +156,337 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/patients/{id}/share/revoke:
+    post:
+      operationId: revokePatientShare
+      summary: Revoke active record sharing with a doctor
+      tags:
+        - Patients
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+      responses:
+        '200':
+          description: Active share access was revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareRevokeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{id}/shared-timeline:
+    get:
+      operationId: getSharedTimeline
+      summary: Read a patient timeline with active consent
+      tags:
+        - Patients
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: x-share-code
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Shared patient timeline with simulated records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/audit-logs:
+    get:
+      operationId: listAuditLogs
+      summary: View filtered, paginated audit entries (admin only)
+      tags:
+        - Administration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: query
+          schema:
+            type: string
+        - name: entity_type
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: actorId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: A page of audit log entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/admin/patient-links:
+    get:
+      operationId: listPatientLinks
+      summary: List duplicate-patient link candidates
+      tags:
+        - Administration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, rejected, unlinked]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100000
+            default: 0
+      responses:
+        '200':
+          description: Patient link candidates.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PatientLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/admin/patient-links/{id}/confirm:
+    post:
+      operationId: confirmPatientLink
+      summary: Confirm a pending patient link
+      tags:
+        - Administration
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PatientLinkId'
+      responses:
+        '200':
+          description: The link was confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/admin/patient-links/{id}/reject:
+    post:
+      operationId: rejectPatientLink
+      summary: Reject a pending patient link
+      tags:
+        - Administration
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PatientLinkId'
+      responses:
+        '200':
+          description: The link was rejected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/patients/{patientId}/vitals:
+    post:
+      operationId: recordPatientVitals
+      summary: Record simulated vitals and calculate NEWS2 triage support
+      description: NEWS2 supports triage only; it is not a diagnosis.
+      tags:
+        - Triage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PatientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordVitalsRequest'
+      responses:
+        '201':
+          description: Vitals and the NEWS2 assessment were recorded atomically.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordVitalsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      operationId: listPatientVitals
+      summary: List a patient's simulated vitals
+      tags:
+        - Triage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PatientId'
+      responses:
+        '200':
+          description: Vitals for the patient.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VitalsListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/triage:
+    get:
+      operationId: listPatientTriage
+      summary: List a patient's simulated NEWS2 assessments
+      description: NEWS2 is triage support only; it is not a diagnosis.
+      tags:
+        - Triage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PatientId'
+      responses:
+        '200':
+          description: Triage assessments for the patient.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriageListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/patients/{patientId}/triage/{assessmentId}/override:
+    post:
+      operationId: overrideTriageBand
+      summary: Record a clinician's reasoned triage-band override
+      tags:
+        - Triage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PatientId'
+        - $ref: '#/components/parameters/AssessmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriageOverrideRequest'
+      responses:
+        '200':
+          description: The triage override was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriageOverrideResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/admin/demo-reset:
     post:
       operationId: resetDemo
@@ -513,6 +844,28 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 components:
+  parameters:
+    PatientId:
+      name: patientId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AssessmentId:
+      name: assessmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PatientLinkId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearerAuth:
       type: http
@@ -665,6 +1018,137 @@ components:
       properties:
         shareCode:
           type: string
+    ShareRevokeResponse:
+      type: object
+      required: [revoked, doctorId]
+      properties:
+        revoked:
+          type: boolean
+          const: true
+        doctorId:
+          type: string
+          format: uuid
+    AuditLogsResponse:
+      type: object
+      required: [entries, limit, offset]
+      properties:
+        entries:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        limit:
+          type: integer
+        offset:
+          type: integer
+    PatientLink:
+      type: object
+      additionalProperties: true
+    RecordVitalsRequest:
+      type: object
+      additionalProperties: false
+      required: [on_oxygen]
+      properties:
+        respiratory_rate:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 100
+        spo2:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+        on_oxygen:
+          type: boolean
+        systolic_bp:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 300
+        pulse:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 300
+        consciousness:
+          type: [string, 'null']
+          enum: [alert, confusion, voice, pain, unresponsive, null]
+        temperature_c:
+          type: [number, 'null']
+          minimum: 25
+          maximum: 45
+        facility_id:
+          type: [string, 'null']
+          format: uuid
+        measured_at:
+          type: string
+          format: date-time
+    SimulatedVitals:
+      type: object
+      additionalProperties: true
+    News2Assessment:
+      type: object
+      additionalProperties: true
+    RecordVitalsResponse:
+      type: object
+      required: [vitals, assessment, simulated, disclaimer]
+      properties:
+        vitals:
+          $ref: '#/components/schemas/SimulatedVitals'
+        assessment:
+          $ref: '#/components/schemas/News2Assessment'
+        simulated:
+          type: boolean
+          const: true
+        disclaimer:
+          type: string
+          example: NEWS2 is triage support, not diagnosis.
+    VitalsListResponse:
+      type: object
+      required: [vitals, simulated]
+      properties:
+        vitals:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimulatedVitals'
+        simulated:
+          type: boolean
+          const: true
+    TriageListResponse:
+      type: object
+      required: [assessments, simulated, disclaimer]
+      properties:
+        assessments:
+          type: array
+          items:
+            $ref: '#/components/schemas/News2Assessment'
+        simulated:
+          type: boolean
+          const: true
+        disclaimer:
+          type: string
+          example: NEWS2 is triage support, not diagnosis.
+    TriageOverrideRequest:
+      type: object
+      additionalProperties: false
+      required: [band, reason]
+      properties:
+        band:
+          type: string
+          enum: [low, low_medium, medium, high]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    TriageOverrideResponse:
+      type: object
+      required: [assessment, simulated, disclaimer]
+      properties:
+        assessment:
+          $ref: '#/components/schemas/News2Assessment'
+        simulated:
+          type: boolean
+          const: true
+        disclaimer:
+          type: string
+          example: NEWS2 is triage support, not diagnosis.
     DemoResetResponse:
       type: object
       required: [ok]
