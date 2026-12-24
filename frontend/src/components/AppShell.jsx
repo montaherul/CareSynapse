@@ -109,7 +109,7 @@ export default function AppShell({ children }) {
 
       <div className={isAdmin ? 'flex min-h-[calc(100vh-106px)] flex-col lg:flex-row' : ''}>
         {isAdmin && (
-          <aside className="w-full border-b border-border-soft bg-cream-soft p-4 lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-6">
+          <aside className="w-full border-b border-border-soft bg-cream-soft p-4 lg:flex lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-6 hidden">
             <div className="hidden lg:block">
               <h2 className="font-heading text-2xl font-bold text-ink">Operations</h2>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">

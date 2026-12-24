@@ -734,7 +734,7 @@ export default function HomePage({ user: sessionUser }) {
                     className="flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-xs font-medium text-cream-soft shadow-sm transition hover:opacity-90"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add a past record
+                    Add record
                   </button>
                   <button
                     type="button"
@@ -856,7 +856,7 @@ export default function HomePage({ user: sessionUser }) {
                   className="flex items-center gap-1.5 rounded-full bg-slate-lavender px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:opacity-90"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add a past record
+                  Add record
                 </button>
               </div>
 
@@ -877,7 +877,7 @@ export default function HomePage({ user: sessionUser }) {
                     className="mt-4 flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-xs font-medium text-cream-soft transition hover:opacity-90"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add a past record
+                    Add record
                   </button>
                 </div>
               ) : (
@@ -1034,7 +1034,7 @@ export default function HomePage({ user: sessionUser }) {
               <div className="flex shrink-0 items-center justify-between border-b border-border-soft px-6 py-5">
                 <div>
                   <h3 className="font-heading text-2xl font-bold text-ink">
-                    Add a past record
+                    Add record
                   </h3>
                   <p className="mt-0.5 text-xs text-ink-muted">
                     Select one or more boxes below — upload 1, 3, or more photos/PDFs per box.
