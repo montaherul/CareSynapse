@@ -76,6 +76,52 @@ export class Pool {
       return { rows: user ? [{ id: user.id }] : [], rowCount: user ? 1 : 0 };
     }
 
+    if (normalized.startsWith('insert into patients (full_name')) {
+      const patient = {
+        id: randomUUID(),
+        full_name: values[0],
+        date_of_birth: null,
+        gender: null,
+        phone_masked: null,
+        nid_masked: null,
+        blood_group: null,
+        source_facility_id: null,
+        completeness_score: Number(values[1] ?? 0),
+        created_at: new Date().toISOString()
+      };
+      patients.push(patient);
+      return { rows: [{ id: patient.id }], rowCount: 1 };
+    }
+
+    if (
+      normalized.startsWith('insert into users (') &&
+      normalized.includes('patient_id') &&
+      normalized.includes("'patient'")
+    ) {
+      const [name, email, passwordHash, patientId] = values;
+      if (users.some((candidate) => candidate.email === email)) {
+        const error = new Error('duplicate key value violates unique constraint');
+        error.code = '23505';
+        throw error;
+      }
+      const user = {
+        id: randomUUID(),
+        name,
+        email,
+        password_hash: passwordHash,
+        role: 'patient',
+        patient_id: patientId,
+        is_verified: true,
+        is_online: false,
+        created_at: new Date().toISOString()
+      };
+      users.push(user);
+      return {
+        rows: [{ id: user.id, name: user.name, email: user.email, role: user.role }],
+        rowCount: 1
+      };
+    }
+
     if (normalized.includes(' from users ') && normalized.includes('lower(email) = $1')) {
       const user = users.find((candidate) => candidate.email.toLowerCase() === values[0]);
       return { rows: user ? [{ ...user }] : [], rowCount: user ? 1 : 0 };
