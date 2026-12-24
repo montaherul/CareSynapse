@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useSession } from '../context/SessionContext.jsx'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard,
@@ -144,6 +145,7 @@ const SHARED_TRIPS_KEY = 'caresynapse_live_ambulance_trips'
 
 export default function AdminDashboard({ user = {} }) {
   const navigate = useNavigate()
+  const { logout } = useSession() || {}
   const displayName = user.name || 'Administrator'
   const initials = displayName
     .split(' ')
@@ -226,8 +228,11 @@ export default function AdminDashboard({ user = {} }) {
   const handleSignOut = () => {
     localStorage.removeItem('caresynapse_user')
     localStorage.removeItem('caresynapse_token')
-    navigate('/login')
-    window.location.reload()
+    sessionStorage.clear()
+    if (typeof logout === 'function') {
+      logout()
+    }
+    navigate('/login', { replace: true })
   }
 
   const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
