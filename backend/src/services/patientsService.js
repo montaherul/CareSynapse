@@ -5,12 +5,13 @@ import {
   listEncountersByPatientId
 } from '../repositories/encountersRepository.js';
 import {
+  getPatientById,
   getPatientForUser,
   getUserById,
   listPatientAllergies,
   listPatientMedications
 } from '../repositories/patientsRepository.js';
-import { createRecordShare } from '../repositories/sharesRepository.js';
+import { createRecordShare, getActiveShare, revokeShare } from '../repositories/sharesRepository.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -230,6 +231,93 @@ export async function createMyEncounter(user, input) {
     details: { simulated: true }
   });
   return markSimulated(encounter);
+}
+
+export async function revokePatientShare(user, patientId, doctorId) {
+  await requireUserId(user);
+  if (!isUuid(patientId) || !isUuid(doctorId)) {
+    throw new HttpError(400, 'A valid patient ID and doctorId are required.');
+  }
+  if (user.role !== 'patient') {
+    await logDenied(user, 'patient', patientId, 'patient_role_required');
+    throw new HttpError(403, 'Patient access required.');
+  }
+
+  const patient = await getPatientForUser(user.id);
+  if (!patient) {
+    await logDenied(user, 'patient', patientId, 'patient_record_not_linked');
+    throw new HttpError(404, 'Patient record not found.');
+  }
+  if (patient.id.toLowerCase() !== patientId.toLowerCase()) {
+    await logDenied(user, 'patient', patientId, 'patient_record_not_owned');
+    throw new HttpError(403, 'Access denied.');
+  }
+
+  const revokedShares = await revokeShare({ patientId, doctorId });
+  if (revokedShares.length === 0) {
+    throw new HttpError(404, 'Active share not found.');
+  }
+
+  await Promise.all(revokedShares.map((share) => auditServiceAction({
+    actor: user,
+    action: 'share',
+    entityType: 'record_share',
+    entityId: share.id,
+    details: { doctorId, revoked: true, simulated: true }
+  })));
+  return { revoked: true, doctorId };
+}
+
+export async function getSharedTimeline(user, patientId, shareCode) {
+  await requireUserId(user);
+  if (!isUuid(patientId)) {
+    throw new HttpError(400, 'A valid patient ID is required.');
+  }
+  if (typeof shareCode !== 'string' || shareCode.length === 0) {
+    throw new HttpError(400, 'shareCode is required.');
+  }
+  if (user.role !== 'doctor') {
+    await logDenied(user, 'patient', patientId, 'doctor_role_required');
+    throw new HttpError(403, 'Doctor access required.');
+  }
+
+  const share = await getActiveShare({ patientId, doctorId: user.id, shareCode });
+  if (!share) {
+    await logDenied(user, 'patient', patientId, 'shared_access_denied');
+    throw new HttpError(403, 'Access denied or share expired.');
+  }
+
+  const patient = await getPatientById(patientId);
+  if (!patient) {
+    await logDenied(user, 'patient', patientId, 'shared_patient_record_not_found');
+    throw new HttpError(404, 'Patient record not found.');
+  }
+
+  const [entries, allergies, medications] = await Promise.all([
+    listEncountersByPatientId(patient.id),
+    listPatientAllergies(patient.id),
+    listPatientMedications(patient.id)
+  ]);
+  const records = [
+    { entityType: 'patient', entityId: patient.id },
+    ...entries.map(({ id }) => ({ entityType: 'encounter', entityId: id })),
+    ...allergies.map(({ id }) => ({ entityType: 'allergy', entityId: id })),
+    ...medications.map(({ id }) => ({ entityType: 'medication', entityId: id }))
+  ];
+  await Promise.all(records.map(({ entityType, entityId }) => auditServiceAction({
+    actor: user,
+    action: 'view_record',
+    entityType,
+    entityId,
+    details: { simulated: true, viaShare: true }
+  })));
+
+  return {
+    patient: markSimulated(patient),
+    entries: entries.map(markSimulated),
+    allergies: allergies.map(markSimulated),
+    medications: medications.map(markSimulated)
+  };
 }
 
 export function getServiceError(error) {

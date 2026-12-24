@@ -12,6 +12,8 @@ import aiRoutes from './routes/aiRoutes.js';
 import capacityRoutes from './routes/capacityRoutes.js';
 import referralRoutes from './routes/referralRoutes.js';
 import ambulanceRoutes from './routes/ambulanceRoutes.js';
+import vitalsRoutes from './routes/vitalsRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
@@ -21,6 +23,10 @@ const openApiDocument = parse(readFileSync(openApiPath, 'utf8'));
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
+app.use('/api', (_request, response, next) => {
+  response.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.use('/api', healthRoutes);
 app.use('/api', authRoutes);
@@ -29,6 +35,8 @@ app.use('/api/ai', aiRoutes);
 app.use('/api', capacityRoutes);
 app.use('/api', referralRoutes);
 app.use('/api', ambulanceRoutes);
+app.use('/api', vitalsRoutes);
+app.use('/api', adminRoutes);
 app.use('/api', demoResetRoutes);
 
 app.get('/api/openapi.yaml', (_request, response) => {
