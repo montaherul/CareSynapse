@@ -1,5 +1,5 @@
 export async function apiFetch(path, options = {}) {
-  const token = sessionStorage.getItem('caresynapse-token');
+  const token = localStorage.getItem('caresynapse_token');
   const response = await fetch(`/api${path}`, {
     ...options,
     headers: {

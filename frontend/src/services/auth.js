@@ -1,13 +1,13 @@
-export async function authenticate({ email, password, role }, fetchImpl = fetch) {
+async function requestAuth(path, payload, fetchImpl) {
   let response
   try {
-    response = await fetchImpl('/api/auth/login', {
+    response = await fetchImpl(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      body: JSON.stringify(payload),
     })
   } catch {
-    throw new Error('Unable to reach the login service. Check your connection and try again.')
+    throw new Error('Unable to reach the account service. Check your connection and try again.')
   }
 
   let result
@@ -22,7 +22,7 @@ export async function authenticate({ email, password, role }, fetchImpl = fetch)
   }
 
   if (!response.ok) {
-    throw new Error(result.error || 'Sign in failed. Check your credentials and try again.')
+    throw new Error(result.error || 'The account request failed. Please try again.')
   }
 
   if (
@@ -33,15 +33,44 @@ export async function authenticate({ email, password, role }, fetchImpl = fetch)
     typeof result.user.id !== 'string' ||
     typeof result.user.role !== 'string'
   ) {
-    throw new Error('The login service returned incomplete account information.')
+    throw new Error('The account service returned incomplete account information.')
   }
+
+  return result
+}
+
+function sessionFromResponse(result, email) {
+  return {
+    token: result.token,
+    user: { ...result.user, email: email.trim().toLowerCase() },
+  }
+}
+
+export async function authenticate({ email, password, role }, fetchImpl = fetch) {
+  const normalizedEmail = email.trim().toLowerCase()
+  const result = await requestAuth('/api/auth/login', {
+    email: normalizedEmail,
+    password,
+  }, fetchImpl)
 
   if (result.user.role !== role) {
     throw new Error(`This account is for ${result.user.role}. Select that role and try again.`)
   }
 
-  return {
-    token: result.token,
-    user: { ...result.user, email: email.trim().toLowerCase() },
+  return sessionFromResponse(result, normalizedEmail)
+}
+
+export async function registerPatient({ name, email, password }, fetchImpl = fetch) {
+  const normalizedEmail = email.trim().toLowerCase()
+  const result = await requestAuth('/api/auth/register', {
+    name: name.trim(),
+    email: normalizedEmail,
+    password,
+  }, fetchImpl)
+
+  if (result.user.role !== 'patient') {
+    throw new Error('Public registration is limited to patient accounts.')
   }
+
+  return sessionFromResponse(result, normalizedEmail)
 }

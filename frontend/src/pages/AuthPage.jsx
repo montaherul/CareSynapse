@@ -10,7 +10,7 @@ import {
   Stethoscope,
   UserRound,
 } from 'lucide-react'
-import { authenticate } from '../services/auth'
+import { authenticate, registerPatient } from '../services/auth'
 
 const ROLE_OPTIONS = [
   { id: 'patient', label: 'Patient', icon: UserRound },
@@ -41,7 +41,9 @@ export default function AuthPage() {
 
     setSubmitting(true)
     try {
-      const { token, user } = await authenticate({ ...form, role })
+      const { token, user } = mode === 'register'
+        ? await registerPatient(form)
+        : await authenticate({ ...form, role })
       localStorage.setItem(TOKEN_KEY, token)
       localStorage.setItem(SESSION_KEY, JSON.stringify(user))
       navigate('/home')
@@ -105,6 +107,7 @@ export default function AuthPage() {
                     type="button"
                     onClick={() => {
                       setMode(item)
+                      if (item === 'register') setRole('patient')
                       setError('')
                     }}
                     className={`relative rounded-full px-5 py-1.5 text-xs font-medium transition ${
@@ -181,7 +184,7 @@ export default function AuthPage() {
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder={`${role}@caresynapse.invalid`}
+                    placeholder={mode === 'register' ? 'you@example.com' : `${role}@caresynapse.invalid`}
                     className="w-full rounded-2xl bg-card py-3 pl-10 pr-4 text-sm text-ink outline-none ring-1 ring-border-soft transition focus:ring-2 focus:ring-slate-lavender"
                   />
                 </div>
@@ -205,7 +208,9 @@ export default function AuthPage() {
               </div>
 
               <p className="text-xs text-ink-muted">
-                Simulated demo login: {role}@caresynapse.invalid · password 123
+                {mode === 'register'
+                  ? 'Patient self-registration only. Staff accounts are managed by an administrator.'
+                  : `Simulated demo login: ${role}@caresynapse.invalid · password 123`}
               </p>
 
               <AnimatePresence>
@@ -229,10 +234,10 @@ export default function AuthPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-espresso py-3.5 text-sm font-medium text-cream-soft shadow-sm transition hover:bg-espresso-soft"
               >
                 {submitting
-                  ? 'Signing In…'
+                  ? mode === 'register' ? 'Creating Account…' : 'Signing In…'
                   : mode === 'login'
                   ? `Sign In as ${role.charAt(0).toUpperCase() + role.slice(1)}`
-                  : `Create ${role.charAt(0).toUpperCase() + role.slice(1)} Account`}
+                  : 'Create Patient Account'}
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </form>
@@ -243,7 +248,10 @@ export default function AuthPage() {
                 Continue As
               </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {ROLE_OPTIONS.map((option) => {
+                {(mode === 'register'
+                  ? ROLE_OPTIONS.filter((option) => option.id === 'patient')
+                  : ROLE_OPTIONS
+                ).map((option) => {
                   const Icon = option.icon
                   const active = role === option.id
                   return (

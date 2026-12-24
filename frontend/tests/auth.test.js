@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { authenticate } from '../src/services/auth.js'
+import { authenticate, registerPatient } from '../src/services/auth.js'
 
 function response(body, ok = true) {
   return {
@@ -58,7 +58,7 @@ test('authenticate reports network failures', async () => {
       { email: 'patient@example.test', password: '123', role: 'patient' },
       async () => { throw new TypeError('network down') },
     ),
-    { message: 'Unable to reach the login service. Check your connection and try again.' },
+    { message: 'Unable to reach the account service. Check your connection and try again.' },
   )
 })
 
@@ -68,6 +68,29 @@ test('authenticate rejects incomplete success responses', async () => {
       { email: 'patient@example.test', password: '123', role: 'patient' },
       async () => response({ user: { id: 'patient-id', role: 'patient' } }),
     ),
-    { message: 'The login service returned incomplete account information.' },
+    { message: 'The account service returned incomplete account information.' },
   )
+})
+
+test('patient registration posts to the register endpoint and returns a patient session', async () => {
+  let request
+  const session = await registerPatient(
+    { name: 'Patient Name', email: 'PATIENT@EXAMPLE.TEST', password: 'secure-password' },
+    async (url, options) => {
+      request = { url, options }
+      return response({
+        token: 'registered-token',
+        user: { id: 'patient-id', name: 'Patient Name', role: 'patient' },
+      })
+    },
+  )
+
+  assert.equal(request.url, '/api/auth/register')
+  assert.deepEqual(JSON.parse(request.options.body), {
+    name: 'Patient Name',
+    email: 'patient@example.test',
+    password: 'secure-password',
+  })
+  assert.equal(session.user.role, 'patient')
+  assert.equal(session.token, 'registered-token')
 })
