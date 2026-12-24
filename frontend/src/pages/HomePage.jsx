@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import DoctorDashboard from './DoctorDashboard'
+import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -119,6 +121,10 @@ export default function HomePage() {
       return {}
     }
   })()
+
+  if (String(user.role || '').toLowerCase() === 'doctor') {
+    return <DoctorDashboard user={user} />
+  }
 
   const displayName = user.name || 'User'
   const recordsKey = `caresynapse_records_${(user.email || 'guest').toLowerCase()}`
@@ -1268,7 +1274,7 @@ export default function HomePage() {
 
               <div className="mt-5 flex items-center gap-4 rounded-2xl bg-espresso p-4 text-cream-soft">
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-cream-soft text-espresso">
-                  <QrCode className="h-14 w-14" />
+                  <QRCodeSVG value="https://caresynapse.bd/share/CS-2026-9841" size={68} level="M" bgColor="transparent" fgColor="#2D241E" />
                 </div>
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-cream/55">
