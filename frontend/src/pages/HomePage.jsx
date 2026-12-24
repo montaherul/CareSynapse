@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import DoctorDashboard from './DoctorDashboard'
+import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -120,6 +122,10 @@ export default function HomePage() {
     }
   })()
 
+  if (String(user.role || '').toLowerCase() === 'doctor') {
+    return <DoctorDashboard user={user} />
+  }
+
   const displayName = user.name || 'User'
   const recordsKey = `caresynapse_records_${(user.email || 'guest').toLowerCase()}`
 
@@ -128,6 +134,8 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState('Overview')
   const [shareOpen, setShareOpen] = useState(false)
   const [addModalOpen, setAddModalOpen] = useState(false)
+  const [selectedRecord, setSelectedRecord] = useState(null)
+  const [previewFile, setPreviewFile] = useState(null)
   const [consents, setConsents] = useState(INITIAL_CONSENTS)
   const [copied, setCopied] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -278,19 +286,25 @@ export default function HomePage() {
     const picked = Array.from(e.target.files || [])
     if (picked.length === 0) return
 
-    const mapped = picked.map((f) => ({
-      id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      name: f.name,
-      size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-    }))
-
-    setSectionData((prev) => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        files: [...prev[key].files, ...mapped],
-      },
-    }))
+    picked.forEach((f) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        const fileObj = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: f.name,
+          size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
+          dataUrl: String(reader.result || ""),
+        }
+        setSectionData((prev) => ({
+          ...prev,
+          [key]: {
+            ...prev[key],
+            files: [...prev[key].files, fileObj],
+          },
+        }))
+      }
+      reader.readAsDataURL(f)
+    })
     e.target.value = ''
   }
 
@@ -753,7 +767,8 @@ export default function HomePage() {
                   {visibleTimelineRecords.map((rec) => (
                     <div
                       key={rec.id}
-                      className="flex gap-5 rounded-3xl bg-card p-6 ring-1 ring-border-soft transition hover:shadow-sm"
+                      onClick={() => setSelectedRecord(rec)}
+                      className="flex cursor-pointer gap-5 rounded-3xl bg-card p-6 ring-1 ring-border-soft transition hover:shadow-md hover:ring-slate-lavender/40"
                     >
                       <div className="flex w-32 shrink-0 flex-col items-start">
                         <span className="font-mono text-[11px] font-medium text-slate-lavender">
@@ -787,7 +802,7 @@ export default function HomePage() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleDeleteRecord(rec.id)}
+                            onClick={(e) => { e.stopPropagation(); handleDeleteRecord(rec.id); }}
                             title="Delete record"
                             className="rounded-full p-2 text-ink-muted transition hover:bg-urgent/10 hover:text-urgent"
                           >
@@ -1260,7 +1275,7 @@ export default function HomePage() {
 
               <div className="mt-5 flex items-center gap-4 rounded-2xl bg-espresso p-4 text-cream-soft">
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-cream-soft text-espresso">
-                  <QrCode className="h-14 w-14" />
+                  <QRCodeSVG value="https://caresynapse.bd/share/CS-2026-9841" size={68} level="M" bgColor="transparent" fgColor="#2D241E" />
                 </div>
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-cream/55">
@@ -1643,6 +1658,181 @@ export default function HomePage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+
+      {/* Photo Preview Modal */}
+      {previewFile && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-xs"
+          onClick={() => setPreviewFile(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-[28px] bg-card p-5 shadow-2xl ring-1 ring-border-soft"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="truncate text-sm font-semibold text-ink">
+                {previewFile.name}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewFile(null)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card-warm text-ink-muted transition hover:bg-espresso hover:text-cream-soft"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex min-h-[220px] items-center justify-center overflow-hidden rounded-2xl bg-card-warm/70 p-4 ring-1 ring-border-soft">
+              {previewFile.src ? (
+                <img
+                  src={previewFile.src}
+                  alt={previewFile.name}
+                  className="max-h-[60vh] w-full rounded-xl object-contain"
+                />
+              ) : (
+                <div className="text-center">
+                  <p className="font-heading text-lg font-semibold text-ink-muted">
+                    No pic
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted/80">
+                    No image preview is saved for this file.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewFile(null)}
+                className="rounded-full bg-espresso px-5 py-2 text-xs font-medium text-cream-soft transition hover:opacity-90"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Record Detail Modal */}
+      {selectedRecord && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedRecord(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-[32px] bg-card p-6 shadow-2xl ring-1 ring-border-soft"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-card-warm px-2.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                    {selectedRecord.type}
+                  </span>
+                  <span className="rounded-full bg-slate-lavender/15 px-2.5 py-0.5 font-mono text-[10px] text-slate-lavender">
+                    {selectedRecord.source}
+                  </span>
+                </div>
+                <h3 className="font-heading mt-3 text-2xl font-bold text-ink">
+                  {selectedRecord.hospital}
+                </h3>
+                <p className="mt-1 font-mono text-xs text-slate-lavender">
+                  {selectedRecord.displayDate}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedRecord(null)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card-warm text-ink-muted transition hover:bg-espresso hover:text-cream-soft"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 rounded-2xl bg-card-warm/60 p-4">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                Notes / Summary
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink">
+                {selectedRecord.notes || "No notes added for this record."}
+              </p>
+            </div>
+
+            {selectedRecord.files && selectedRecord.files.length > 0 && (
+              <div className="mt-4">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  Attached Files ({selectedRecord.files.length})
+                </p>
+                <div className="mt-2 space-y-2">
+                  {selectedRecord.files.map((f, idx) => {
+                    const fileName = typeof f === "string" ? f : f.name;
+                    const fileSrc =
+                      typeof f === "object" && f
+                        ? f.dataUrl || f.url || f.preview || f.src || null
+                        : null;
+                    return (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between gap-3 rounded-2xl bg-card px-3.5 py-2.5 ring-1 ring-border-soft"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <FileText className="h-4 w-4 shrink-0 text-slate-lavender" />
+                          <span className="truncate text-xs font-medium text-ink">
+                            {fileName}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {typeof f !== "string" && f.size && (
+                            <span className="font-mono text-[10px] text-ink-muted">
+                              {f.size}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewFile({
+                                name: fileName,
+                                src: fileSrc,
+                              })
+                            }
+                            className="rounded-full bg-slate-lavender/15 px-3 py-1 text-[10px] font-medium text-slate-lavender transition hover:bg-slate-lavender hover:text-white"
+                          >
+                            See photo
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = selectedRecord.id;
+                  setSelectedRecord(null);
+                  handleDeleteRecord(id);
+                }}
+                className="flex items-center gap-1.5 rounded-full bg-card-warm px-4 py-2 text-xs font-medium text-ink-muted transition hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedRecord(null)}
+                className="rounded-full bg-espresso px-5 py-2 text-xs font-medium text-cream-soft transition hover:opacity-90"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
