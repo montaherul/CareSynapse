@@ -164,3 +164,52 @@ body,
     font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
   }
 }
+
+/* === Mobile Layout Polish (Matched to Login Page Structure) === */
+@media (max-width: 1023px) {
+  /* Stack dashboard sidebar & main content vertically like Login page */
+  body,
+  #root {
+    overflow-x: hidden !important;
+  }
+
+  /* Hide collapsed desktop icon rails on mobile to free full screen width */
+  aside.w-20,
+  aside.w-\[72px\],
+  aside.w-\[76px\],
+  aside.w-\[80px\] {
+    display: none !important;
+  }
+
+  /* Ensure full-width headers and single-row horizontal scrolling tabs */
+  header {
+    width: 100% !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  header::-webkit-scrollbar {
+    display: none;
+  }
+  header button,
+  header a {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Clean generous mobile padding & full-width cards */
+  main {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  main section,
+  main .rounded-3xl {
+    max-width: 100% !important;
+  }
+
+  /* Prevent button labels like "+ Add record" from wrapping into 3 lines */
+  main button {
+    white-space: nowrap;
+  }
+}
