@@ -146,6 +146,7 @@ const SHARED_TRIPS_KEY = 'caresynapse_live_ambulance_trips'
 export default function AdminDashboard({ user = {} }) {
   const navigate = useNavigate()
   const { logout } = useSession() || {}
+  const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
   const displayName = user.name || 'Administrator'
   const initials = displayName
     .split(' ')
