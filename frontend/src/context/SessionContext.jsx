@@ -1,0 +1,90 @@
+import { createContext, useContext, useMemo, useState } from 'react';
+import { apiFetch } from '../lib/api.js';
+
+const TOKEN_KEY = 'caresynapse-token';
+const USER_KEY = 'caresynapse-user';
+
+const SessionContext = createContext(null);
+
+function readStoredUser() {
+  try {
+    const stored = sessionStorage.getItem(USER_KEY);
+    return stored ? JSON.parse(stored) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function SessionProvider({ children }) {
+  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState(() => {
+    if (!sessionStorage.getItem(TOKEN_KEY)) return null;
+    return readStoredUser();
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function login(email, password) {
+    setLoading(true);
+    setError('');
+
+    try {
+      const result = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password })
+      });
+
+      if (!result?.token || !result?.user) {
+        throw new Error('The login response did not include authentication details.');
+      }
+
+      sessionStorage.setItem(TOKEN_KEY, result.token);
+      sessionStorage.setItem(USER_KEY, JSON.stringify(result.user));
+      setToken(result.token);
+      setUser(result.user);
+      return result.user;
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Unable to sign in.');
+      throw requestError;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function logout() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    setToken(null);
+    setUser(null);
+    setError('');
+  }
+
+  function clearError() {
+    setError('');
+  }
+
+  const value = useMemo(() => ({
+    token,
+    user,
+    loading,
+    error,
+    isAuthenticated: Boolean(token && user),
+    login,
+    logout,
+    clearError
+  }), [token, user, loading, error]);
+
+  return (
+    <SessionContext.Provider value={value}>
+      {children}
+    </SessionContext.Provider>
+  );
+}
+
+export function useSession() {
+  const context = useContext(SessionContext);
+  if (!context) {
+    throw new Error('useSession must be used within SessionProvider.');
+  }
+  return context;
+}
