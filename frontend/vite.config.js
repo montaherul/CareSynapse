@@ -14,13 +14,15 @@ export default defineConfig({
     host: '0.0.0.0',
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'https://caresynapse.onrender.com',
         changeOrigin: true,
+        secure: true,
       },
       '/socket.io': {
-        target: 'http://localhost:3000',
+        target: 'https://caresynapse.onrender.com',
         changeOrigin: true,
         ws: true,
+        secure: true,
       },
     },
   },
