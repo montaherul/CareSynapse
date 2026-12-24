@@ -1,53 +1,153 @@
-import { Link } from 'react-router-dom';
-import { useSession } from '../context/SessionContext.jsx';
-import { getDefaultRoute } from '../components/ProtectedRoute.jsx';
+import { Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { ArrowRight } from 'lucide-react'
 
 export default function Landing() {
-  const { isAuthenticated, user } = useSession();
-  const destination = isAuthenticated ? getDefaultRoute(user?.role) : '/login';
+  const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-cream px-4 py-8 sm:px-8">
-      <section className="grid w-full max-w-6xl overflow-hidden rounded-[36px] bg-cream-soft shadow-sm ring-1 ring-border-soft md:grid-cols-12">
-        <div className="relative flex min-h-[320px] flex-col items-center justify-center overflow-hidden bg-espresso p-10 text-cream-soft md:col-span-5 md:min-h-[640px]">
-          <div className="pointer-events-none absolute h-72 w-72 rounded-full bg-slate-lavender/30 blur-3xl" />
-          <img
-            src="/caresynapse-logo.jpeg"
-            alt="CareSynapse"
-            className="relative h-40 w-40 object-contain mix-blend-lighten brightness-105 contrast-110 sm:h-52 sm:w-52"
-          />
-          <span className="font-heading mt-3 text-3xl italic font-bold tracking-wide sm:text-4xl">
-            Care<span className="text-slate-lavender">Synapse</span>
-          </span>
-          <span className="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-cream-soft/60">
-            Connected clinical care
-          </span>
-        </div>
+    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#1E1715] text-[#F4F1EB] flex flex-col items-center justify-center px-6 py-12 select-none">
+      {/* Ambient Breathing Glow */}
+      <motion.div
+        animate={{
+          scale: [1, 1.18, 1],
+          opacity: [0.22, 0.38, 0.22],
+        }}
+        transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none absolute h-[320px] w-[320px] sm:h-[460px] sm:w-[460px] rounded-full bg-[#8E8BA7]/35 blur-[100px]"
+      />
 
-        <div className="flex flex-col justify-center p-8 sm:p-12 md:col-span-7">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-slate-lavender-dark">
-            Care coordination · Simulated demo
-          </p>
-          <h1 className="font-heading mt-5 max-w-xl text-4xl font-bold leading-tight text-ink sm:text-6xl">
-            No patient travels blind.
-          </h1>
-          <p className="font-subhead mt-5 max-w-xl text-base leading-7 text-ink-muted sm:text-lg">
-            এক জায়গায় রোগীর care history, হাসপাতালের capacity আর জরুরি referral—যাতে
-            রোগী ও পরিবার পরের পদক্ষেপটা বুঝে নিতে পারে।
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              to={destination}
-              className="rounded-full bg-espresso px-6 py-3 text-sm font-medium text-cream-soft shadow-sm transition hover:bg-espresso-soft"
+      {/* Subtle Radial Vignette */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at center, transparent 20%, rgba(16,12,11,0.75) 100%)',
+        }}
+      />
+
+      {/* Centered Content */}
+      <div className="relative z-10 flex flex-col items-center text-center max-w-md w-full">
+        {/* Original Logo with Motion Entrance & Soft Pulse */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.75, y: 16 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mb-6 flex items-center justify-center"
+        >
+          {/* Expanding Ring */}
+          <motion.div
+            animate={{ scale: [0.92, 1.38], opacity: [0.45, 0] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
+            className="absolute inset-0 rounded-full border border-[#8E8BA7]/50"
+          />
+
+          <motion.div
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative h-28 w-28 sm:h-32 sm:w-32 flex items-center justify-center"
+          >
+            <img
+              src="/logo.png"
+              alt="CareSynapse Logo"
+              className="h-full w-full object-contain drop-shadow-[0_0_24px_rgba(142,139,167,0.45)]"
+              onError={(e) => {
+                // Fallback to clean heart-synapse mark if /logo.png path differs
+                e.currentTarget.style.display = 'none'
+                const fallback = e.currentTarget.nextElementSibling
+                if (fallback) fallback.style.display = 'block'
+              }}
+            />
+            <svg
+              viewBox="0 0 100 90"
+              className="hidden h-24 w-24 text-[#F4F1EB] drop-shadow-[0_0_22px_rgba(142,139,167,0.45)]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
             >
-              {isAuthenticated ? 'Open my workspace' : 'Sign in'}
+              <path
+                d="M50 82C50 82 10 56 10 28C10 14 21 6 33 6C41 6 47 10 50 16C53 10 59 6 67 6C79 6 90 14 90 28C90 56 50 82 50 82Z"
+                strokeOpacity="0.9"
+              />
+              <motion.path
+                d="M18 42 H34 L41 26 L49 56 L57 35 L64 42 H82"
+                stroke="#C8C5DB"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{
+                  duration: 1.8,
+                  repeat: Infinity,
+                  repeatDelay: 0.7,
+                  ease: 'easeInOut',
+                }}
+              />
+            </svg>
+          </motion.div>
+        </motion.div>
+
+        {/* Brand Name */}
+        <motion.h1
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="text-5xl sm:text-6xl font-semibold tracking-tight leading-none"
+          style={serif}
+        >
+          <span className="italic text-[#F4F1EB]">Care</span>
+          <span className="font-light text-[#8E8BA7]">Synapse</span>
+        </motion.h1>
+
+        {/* Tagline */}
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.42, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-3 text-[11px] sm:text-xs uppercase tracking-[0.32em] text-[#B8AFA8]"
+        >
+          Connected Clinical Care
+        </motion.p>
+
+        {/* Animated Sign In Button */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-10 w-full flex justify-center"
+        >
+          <motion.div
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+          >
+            <Link
+              to="/login"
+              className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-full bg-[#F4F1EB] px-9 py-3.5 text-sm font-medium text-[#1E1715] shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition hover:bg-white"
+            >
+              {/* Subtle Shimmer Pass */}
+              <motion.span
+                aria-hidden="true"
+                initial={{ x: '-120%' }}
+                animate={{ x: '220%' }}
+                transition={{
+                  duration: 2.2,
+                  repeat: Infinity,
+                  repeatDelay: 2.4,
+                  ease: 'easeInOut',
+                }}
+                className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#8E8BA7]/25 to-transparent skew-x-[-20deg]"
+              />
+              <span className="relative z-10 tracking-wide">Sign In</span>
+              <ArrowRight
+                size={16}
+                className="relative z-10 transition-transform duration-300 group-hover:translate-x-1"
+              />
             </Link>
-            <span className="rounded-full border border-border-soft bg-card-warm px-4 py-2 text-xs font-semibold text-ink-muted">
-              Simulated data only
-            </span>
-          </div>
-        </div>
-      </section>
-    </main>
-  );
+          </motion.div>
+        </motion.div>
+      </div>
+    </div>
+  )
 }

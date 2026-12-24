@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import DoctorDashboard from './DoctorDashboard'
+import AdminDashboard from './AdminDashboard'
 import AmbulanceTrips from './AmbulanceTrips'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
@@ -128,6 +129,10 @@ export default function HomePage({ user: sessionUser }) {
 
   if (String(user.role || '').toLowerCase() === 'doctor') {
     return <DoctorDashboard user={user} />
+  }
+
+  if (['admin', 'administrator'].includes(String(user.role || '').toLowerCase())) {
+    return <AdminDashboard user={user} />
   }
 
   const displayName = user.name || 'User'
