@@ -587,7 +587,7 @@ export default function HomePage({ user: sessionUser }) {
             {/* Main Content */}
       <main data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain scroll-smooth bg-espresso">
         {/* Curved Folder-Tab Top Navbar (Dark Espresso Strip + Curved Cream Title + Pill Tabs) */}
-        <header className="relative flex flex-wrap items-end justify-between gap-4 bg-espresso px-4 pt-3 lg:px-6">
+        <header className="relative flex flex-nowrap items-end justify-between gap-2 overflow-x-auto bg-espresso px-3 pt-3 lg:px-6 lg:gap-4">
           {/* Left: Toggle Sidebar Circle */}
           <div className="mb-3 flex items-center gap-3">
             <button
