@@ -5,6 +5,7 @@ import AmbulanceTrips from './AmbulanceTrips'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../context/SessionContext.jsx'
+import useResponsiveSidebar from '../hooks/useResponsiveSidebar.js'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
@@ -138,7 +139,7 @@ export default function HomePage({ user: sessionUser }) {
   const displayName = user.name || 'User'
   const recordsKey = `caresynapse_records_${(user.email || 'guest').toLowerCase()}`
 
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const { isDesktop, sidebarOpen, setSidebarOpen } = useResponsiveSidebar()
   const [activeNav, setActiveNav] = useState('dashboard')
   const [activeTab, setActiveTab] = useState('Overview')
   const [shareOpen, setShareOpen] = useState(false)
@@ -425,14 +426,28 @@ export default function HomePage({ user: sessionUser }) {
 
   const uniqueHospitalsCount = new Set(records.map((r) => r.hospital.toLowerCase())).size
   const selectedSectionCount = Object.values(enabledSections).filter(Boolean).length
+  const closeSidebarOnMobile = () => {
+    if (!isDesktop) setSidebarOpen(false)
+  }
 
   return (
     <div className="flex min-h-screen bg-cream text-ink">
       {/* Collapsible Left Sidebar */}
+      {sidebarOpen && !isDesktop && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-espresso/40 lg:hidden"
+        />
+      )}
       <motion.aside
         animate={{ width: sidebarOpen ? 280 : 84 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="flex shrink-0 flex-col justify-between overflow-hidden border-r border-border-soft bg-cream-soft p-5"
+        aria-label="Patient navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-border-soft bg-cream-soft p-5 transition-transform duration-300 lg:relative lg:inset-auto lg:z-auto lg:h-auto lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
       >
         <div>
           <button
@@ -497,12 +512,14 @@ export default function HomePage({ user: sessionUser }) {
                   onClick={() => {
                     if (item.id === 'share') {
                       setShareOpen(true)
+                      closeSidebarOnMobile()
                       return
                     }
                     setActiveNav(item.id)
                     if (item.id === 'dashboard') setActiveTab('Overview')
                     if (item.id === 'timeline') setActiveTab('Timeline')
                     if (item.id === 'ambulance') setActiveTab('Trips')
+                    closeSidebarOnMobile()
                   }}
                   className={`flex w-full items-center rounded-full py-3 text-sm transition ${
                     sidebarOpen ? 'gap-3 px-4 justify-start' : 'justify-center px-0'
@@ -528,7 +545,10 @@ export default function HomePage({ user: sessionUser }) {
           <button
             type="button"
             title="Settings"
-            onClick={() => setActiveNav('settings')}
+            onClick={() => {
+              setActiveNav('settings')
+              closeSidebarOnMobile()
+            }}
             className={`flex w-full items-center rounded-full py-2.5 text-sm transition ${
               sidebarOpen ? 'gap-3 px-4 justify-start' : 'justify-center px-0'
             } ${
@@ -556,7 +576,10 @@ export default function HomePage({ user: sessionUser }) {
               <div className="mt-4 flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setShareOpen(true)}
+                  onClick={() => {
+                    setShareOpen(true)
+                    closeSidebarOnMobile()
+                  }}
                   className="whitespace-nowrap shrink-0 rounded-full bg-slate-lavender px-3.5 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
                 >
                   Emergency QR
@@ -585,7 +608,7 @@ export default function HomePage({ user: sessionUser }) {
       </motion.aside>
 
             {/* Main Content */}
-      <main data-lenis-prevent className="flex-1 min-w-0 w-full overflow-y-auto overscroll-contain scroll-smooth bg-espresso">
+      <main className="min-w-0 flex-1 bg-espresso">
         {/* Curved Folder-Tab Top Navbar (Dark Espresso Strip + Curved Cream Title + Pill Tabs) */}
         <header className="relative flex flex-nowrap items-end justify-between gap-2 overflow-x-auto bg-espresso px-3 pt-3 lg:px-6 lg:gap-4">
           {/* Left: Toggle Sidebar Circle */}
@@ -593,6 +616,7 @@ export default function HomePage({ user: sessionUser }) {
             <button
               type="button"
               onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-expanded={sidebarOpen}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream-soft text-sm font-medium text-ink shadow-sm transition hover:scale-105"
               title="Toggle sidebar"
             >

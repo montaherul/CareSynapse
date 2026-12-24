@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../context/SessionContext.jsx'
+import useResponsiveSidebar from '../hooks/useResponsiveSidebar.js'
 import {
   Activity,
   BadgeCheck,
@@ -94,7 +95,7 @@ export default function DoctorDashboard({ user }) {
     }
   })
 
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const { isDesktop, sidebarOpen, setSidebarOpen } = useResponsiveSidebar()
   const [activeTab, setActiveTab] = useState('Overview')
   const [passInput, setPassInput] = useState('')
   const [searchError, setSearchError] = useState('')
@@ -106,6 +107,9 @@ export default function DoctorDashboard({ user }) {
   const [previewFile, setPreviewFile] = useState(null)
 
   const displayName = formatDoctorName(profile.name)
+  const closeSidebarOnMobile = () => {
+    if (!isDesktop) setSidebarOpen(false)
+  }
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
@@ -187,9 +191,18 @@ export default function DoctorDashboard({ user }) {
   return (
     <div className="flex min-h-screen bg-cream-soft text-ink">
       {/* Sidebar (same exact look as Patient Portal) */}
+      {sidebarOpen && !isDesktop && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-espresso/40 lg:hidden"
+        />
+      )}
       <aside
-        className={`flex shrink-0 flex-col justify-between border-r border-border-soft bg-card/80 transition-all duration-300 ${
-          sidebarOpen ? 'w-64 p-6' : 'w-20 p-4'
+        aria-label="Doctor navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-border-soft bg-card/80 transition-all duration-300 lg:static lg:z-auto lg:h-auto lg:translate-x-0 ${
+          sidebarOpen ? 'w-64 translate-x-0 p-6' : 'w-20 -translate-x-full p-4 lg:translate-x-0'
         }`}
       >
         <div>
@@ -242,7 +255,10 @@ export default function DoctorDashboard({ user }) {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setActiveTab(item.id)
+                    closeSidebarOnMobile()
+                  }}
                   className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm transition ${
                     active
                       ? 'bg-slate-lavender font-medium text-white shadow-sm'
@@ -260,7 +276,10 @@ export default function DoctorDashboard({ user }) {
         <div className="space-y-2">
           <button
             type="button"
-            onClick={() => setProfileOpen(true)}
+            onClick={() => {
+              setProfileOpen(true)
+              closeSidebarOnMobile()
+            }}
             className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm text-ink-muted transition hover:bg-card-warm hover:text-ink"
           >
             <Settings className="h-4 w-4 shrink-0" />
@@ -287,6 +306,7 @@ export default function DoctorDashboard({ user }) {
             <button
               type="button"
               onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-expanded={sidebarOpen}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream-soft text-sm font-medium text-ink shadow-sm transition hover:scale-105"
               title="Toggle sidebar"
             >
