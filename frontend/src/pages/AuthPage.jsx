@@ -58,7 +58,7 @@ export default function AuthPage() {
 
     try {
       const authenticatedUser = mode === 'register'
-        ? await register(form)
+        ? await register({ ...form, role })
         : await login(form.email, form.password, role)
 
       const destination =
