@@ -12,7 +12,7 @@ import {
 function getUserRole() {
   try {
     const user = JSON.parse(
-      localStorage.getItem('caresynapse_user') || '{}'
+      sessionStorage.getItem('caresynapse-user') || '{}'
     )
 
     return (user.role || 'patient').toLowerCase()

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
+import { useSession } from '../context/SessionContext.jsx'
 import {
   Activity,
   BadgeCheck,
@@ -63,6 +64,7 @@ const DEMO_PATIENTS = [
 
 export default function DoctorDashboard({ user }) {
   const navigate = useNavigate()
+  const { logout } = useSession()
   const photoRef = useRef(null)
   const profileKey = `caresynapse_doctor_profile_${(user.email || user.name || 'default').toLowerCase()}`
   const approvalsKey = `caresynapse_doctor_approvals_${(user.email || user.name || 'default').toLowerCase()}`
@@ -159,7 +161,7 @@ export default function DoctorDashboard({ user }) {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('caresynapse_user')
+    logout()
     navigate('/')
   }
 

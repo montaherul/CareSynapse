@@ -14,6 +14,8 @@
   --color-border-soft: #E5DFD3;
   --color-urgent: #9B3B2E;
   --color-safe: #3E6B52;
+  --color-mist: #f2f7f5;
+  --color-teal: #167c72;
 
   --font-playfair: "Playfair Display", Georgia, serif;
   --font-marcellus: "Marcellus", Georgia, serif;
@@ -33,6 +35,105 @@
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
   }
+}
+
+.raisa-shell {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.raisa-shell > header {
+  background-color: var(--color-espresso);
+  color: var(--color-cream-soft);
+}
+
+.raisa-shell > header nav a {
+  border-radius: 9999px;
+  font-family: var(--font-marcellus);
+}
+
+.raisa-content {
+  min-height: calc(100vh - 106px);
+  background-color: var(--color-cream);
+}
+
+.raisa-content h1,
+.raisa-content h2,
+.raisa-content h3 {
+  color: var(--color-ink);
+  font-family: var(--font-playfair);
+}
+
+.raisa-content [class~="rounded-xl"][class~="bg-white"],
+.raisa-content [class~="rounded-xl"][class~="border"][class~="bg-white"] {
+  border-color: var(--color-border-soft);
+  border-radius: 1.5rem;
+  background-color: var(--color-card);
+  box-shadow: 0 8px 26px rgb(35 26 22 / 5%);
+}
+
+.raisa-content article[class~="border"] {
+  border-color: var(--color-border-soft);
+  border-radius: 1.25rem;
+  background-color: var(--color-cream-soft);
+}
+
+.raisa-content .bg-teal {
+  background-color: var(--color-espresso);
+}
+
+.raisa-content .text-teal {
+  color: var(--color-slate-lavender-dark);
+}
+
+.raisa-content .text-slate-500,
+.raisa-content .text-slate-600 {
+  color: var(--color-ink-muted);
+}
+
+.raisa-content .text-slate-700 {
+  color: var(--color-espresso-soft);
+}
+
+.raisa-content .border-slate-200,
+.raisa-content .border-slate-300 {
+  border-color: var(--color-border-soft);
+}
+
+.raisa-content input,
+.raisa-content select,
+.raisa-content textarea {
+  border-color: var(--color-border-soft);
+  border-radius: 1rem;
+  background-color: var(--color-cream-soft);
+  color: var(--color-ink);
+}
+
+.raisa-content input:focus,
+.raisa-content select:focus,
+.raisa-content textarea:focus {
+  border-color: var(--color-slate-lavender);
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(155 153 184 / 22%);
+}
+
+.raisa-content button {
+  border-radius: 9999px;
+}
+
+.raisa-content pre {
+  border-color: var(--color-border-soft);
+  border-radius: 1rem;
+  background-color: var(--color-card-warm);
+  color: var(--color-espresso-soft);
+}
+
+.raisa-content table thead {
+  border-color: var(--color-border-soft);
+}
+
+.raisa-content table tbody tr {
+  border-color: var(--color-border-soft);
 }
 
 .font-heading {

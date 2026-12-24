@@ -28,7 +28,7 @@ paths:
   /api/auth/login:
     post:
       operationId: login
-      summary: Authenticate a seeded demo user
+      summary: Authenticate a CareSynapse account
       tags:
         - Authentication
       requestBody:
@@ -50,6 +50,32 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/auth/register:
+    post:
+      operationId: registerPatient
+      summary: Create and sign in to a patient account
+      description: Public self-registration creates patient accounts only. Staff roles must be provisioned by an administrator.
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPatientRequest'
+      responses:
+        '201':
+          description: The patient account was created and authenticated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/patients/me/timeline:
     get:
       operationId: getMyTimeline
@@ -828,6 +854,24 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /api/drivers/me/online:
+    get:
+      operationId: getDriverOnline
+      summary: Get the authenticated driver's availability
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Driver availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [online]
+                properties:
+                  online: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       operationId: setDriverOnline
       summary: Toggle driver availability
@@ -935,6 +979,23 @@ components:
           format: email
         password:
           type: string
+    RegisterPatientRequest:
+      type: object
+      required: [name, email, password]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
     LoginResponse:
       type: object
       required:

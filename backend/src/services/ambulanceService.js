@@ -8,9 +8,9 @@ import {
   setDriverOnline as setDriverOnlineInDb,
   updateAmbulanceStatus
 } from '../repositories/ambulanceRepository.js';
-import { getPatientForUser } from '../repositories/patientsRepository.js';
+import { getPatientForUser, getPatientUserId } from '../repositories/patientsRepository.js';
 import { getReferralById } from '../repositories/referralsRepository.js';
-import { emitEvent } from '../sockets/emitter.js';
+import { emitEventToRooms } from '../sockets/emitter.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -140,7 +140,19 @@ export async function requestAmbulance(user, input) {
     entityId: request.id,
     details: { patientId }
   });
-  emitEvent('ambulance:updated', { request });
+  const patientUserId = request.patient_id
+    ? await getPatientUserId(request.patient_id)
+    : null;
+  emitEventToRooms(
+    'ambulance:updated',
+    { request: { id: request.id, status: request.status, driver_id: request.driver_id } },
+    [
+      'role:driver',
+      'role:doctor',
+      'role:admin',
+      ...(patientUserId ? [`user:${patientUserId}`] : [])
+    ]
+  );
   return request;
 }
 
@@ -226,7 +238,20 @@ export async function acceptAmbulance(user, id) {
     entityId: request.id,
     details: { driverId: user.id }
   });
-  emitEvent('ambulance:updated', { request });
+  const patientUserId = request.patient_id
+    ? await getPatientUserId(request.patient_id)
+    : null;
+  emitEventToRooms(
+    'ambulance:updated',
+    { request: { id: request.id, status: request.status, driver_id: request.driver_id } },
+    [
+      'role:driver',
+      'role:doctor',
+      'role:admin',
+      ...(request.driver_id ? [`user:${request.driver_id}`] : []),
+      ...(patientUserId ? [`user:${patientUserId}`] : [])
+    ]
+  );
   return request;
 }
 
@@ -278,7 +303,28 @@ export async function updateTripStatus(user, id, status) {
     entityId: request.id,
     details: { status: nextStatus }
   });
-  emitEvent('ambulance:updated', { request });
+  const patientUserId = request.patient_id
+    ? await getPatientUserId(request.patient_id)
+    : null;
+  const recipientRooms = [
+    'role:doctor',
+    'role:admin',
+    ...(request.driver_id ? [`user:${request.driver_id}`] : []),
+    ...(patientUserId ? [`user:${patientUserId}`] : [])
+  ];
+  if (
+    user.role === 'admin' &&
+    nextStatus === 'cancelled' &&
+    current.status === 'requested' &&
+    !current.driver_id
+  ) {
+    recipientRooms.unshift('role:driver');
+  }
+  emitEventToRooms(
+    'ambulance:updated',
+    { request: { id: request.id, status: request.status, driver_id: request.driver_id } },
+    recipientRooms
+  );
   return request;
 }
 
@@ -308,6 +354,19 @@ export async function setDriverOnline(user, online) {
     details: { online: value }
   });
   return driver;
+}
+
+export async function getDriverOnline(user) {
+  if (user?.role !== 'driver') {
+    await logDenied(user, null, 'insufficient_role');
+    throw new HttpError(403, 'Only drivers can read driver availability.');
+  }
+  const driver = await getDriverById(user.id);
+  if (!driver) {
+    await logDenied(user, null, 'driver_not_found');
+    throw new HttpError(404, 'Driver not found.');
+  }
+  return { online: Boolean(driver.is_online) };
 }
 
 export function getServiceError(error) {

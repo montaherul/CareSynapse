@@ -66,6 +66,14 @@ export class Pool {
       const patient = patients.find((row) => row.id === values[0]);
       return { rows: patient ? [{ id: patient.id }] : [], rowCount: patient ? 1 : 0 };
     }
+    if (
+      statement.includes('from users') &&
+      statement.includes('where patient_id = $1') &&
+      statement.includes("role = 'patient'")
+    ) {
+      const user = users.find((row) => row.role === 'patient' && row.patient_id === values[0]);
+      return { rows: user ? [{ id: user.id }] : [], rowCount: user ? 1 : 0 };
+    }
     if (statement.includes('join patients p on p.id = u.patient_id')) {
       const user = users.find((row) => row.id === values[0]);
       const patient = user && patients.find((row) => row.id === user.patient_id);
