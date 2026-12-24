@@ -1,8 +1,6 @@
-import pg from 'pg';
 import '../backend/src/config/env.js';
+import { closePool, getPool } from '../backend/src/config/db.js';
 import { seedDemoFixture } from '../backend/src/repositories/demoFixtureRepository.js';
-
-const { Pool } = pg;
 
 function getExplicitLocalDatabaseUrl() {
   if (process.env.CARESYNAPSE_ALLOW_SEED !== 'true') {
@@ -34,17 +32,14 @@ function getExplicitLocalDatabaseUrl() {
 }
 
 async function main() {
-  const pool = new Pool({
-    connectionString: getExplicitLocalDatabaseUrl(),
-    max: 1,
-    connectionTimeoutMillis: 5000
-  });
+  getExplicitLocalDatabaseUrl();
+  const pool = getPool();
 
   try {
     await seedDemoFixture(pool);
     console.log('Simulated CareSynapse fixtures seeded deterministically.');
   } finally {
-    await pool.end();
+    await closePool();
   }
 }
 
