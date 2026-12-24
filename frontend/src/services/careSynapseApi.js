@@ -71,6 +71,10 @@ export async function setDriverOnline(online) {
   });
 }
 
+export async function getDriverOnline() {
+  return apiFetch('/drivers/me/online');
+}
+
 export async function getOpenAmbulanceRequests() {
   return apiFetch('/ambulance-requests?scope=open');
 }
@@ -139,6 +143,7 @@ export const careSynapseApi = Object.freeze({
   forecastDemand,
   matchPatients,
   setDriverOnline,
+  getDriverOnline,
   getOpenAmbulanceRequests,
   acceptAmbulanceRequest,
   updateAmbulanceStatus,

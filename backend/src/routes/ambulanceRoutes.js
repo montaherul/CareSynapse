@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   acceptAmbulance,
+  getDriverOnline,
   listAmbulanceRequests,
   requestAmbulance,
   setDriverOnline,
@@ -30,5 +31,6 @@ router.post(
   updateTripStatus
 );
 router.post('/drivers/me/online', authenticate, requireRole('driver'), setDriverOnline);
+router.get('/drivers/me/online', authenticate, requireRole('driver'), getDriverOnline);
 
 export default router;

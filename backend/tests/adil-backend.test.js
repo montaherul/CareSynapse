@@ -256,6 +256,25 @@ test('referral decline flow', async () => {
   assert.equal(again.status, 409);
 });
 
+test('driver availability reads and toggles without inventing account state', async () => {
+  const initial = await call('driver', 'GET', '/api/drivers/me/online');
+  assert.equal(initial.status, 200);
+  assert.deepEqual(initial.body, { online: false });
+
+  const online = await call('driver', 'POST', '/api/drivers/me/online', { online: true });
+  assert.equal(online.status, 200);
+  assert.equal(online.body.is_online, true);
+
+  const loaded = await call('driver', 'GET', '/api/drivers/me/online');
+  assert.equal(loaded.status, 200);
+  assert.deepEqual(loaded.body, { online: true });
+
+  const denied = await call('patient', 'GET', '/api/drivers/me/online');
+  assert.equal(denied.status, 403);
+
+  await call('driver', 'POST', '/api/drivers/me/online', { online: false });
+});
+
 test('ambulance flow: offline driver blocked, online accept and trip transitions', async () => {
   socketEvents.length = 0;
   const created = await call('patient', 'POST', '/api/ambulance-requests', { pickupText: 'Home (SIMULATED)' });
@@ -373,4 +392,21 @@ test('missing patient mapping omits patient room and role fallback', async () =>
   assert.ok(rooms.includes('role:admin'));
   assert.ok(!rooms.includes(`user:${missingPatientId}`));
   assert.ok(!rooms.includes('role:patient'));
+});
+
+test('concurrent drivers cannot accept the same request twice', async () => {
+  const created = await call('patient', 'POST', '/api/ambulance-requests', {
+    pickupText: 'Concurrent acceptance (SIMULATED)'
+  });
+  assert.equal(created.status, 201);
+
+  await call('driver', 'POST', '/api/drivers/me/online', { online: true });
+  const [first, second] = await Promise.all([
+    call('driver', 'POST', `/api/ambulance-requests/${created.body.id}/accept`, {}),
+    call('driver', 'POST', `/api/ambulance-requests/${created.body.id}/accept`, {})
+  ]);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 409);
+  await call('driver', 'POST', '/api/drivers/me/online', { online: false });
 });

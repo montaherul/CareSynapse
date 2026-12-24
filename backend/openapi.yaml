@@ -854,6 +854,24 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /api/drivers/me/online:
+    get:
+      operationId: getDriverOnline
+      summary: Get the authenticated driver's availability
+      tags: [Ambulance]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Driver availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [online]
+                properties:
+                  online: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       operationId: setDriverOnline
       summary: Toggle driver availability

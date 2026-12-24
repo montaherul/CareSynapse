@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api.js';
 
@@ -37,7 +38,12 @@ export function SessionProvider({ children }) {
       if (!result?.token || !result?.user) {
         throw new Error('The account response did not include authentication details.');
       }
+
       if (expectedRole && result.user.role !== expectedRole) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(USER_KEY);
+        setToken(null);
+        setUser(null);
         throw new Error(`This account is for ${result.user.role}. Select that role and try again.`);
       }
 

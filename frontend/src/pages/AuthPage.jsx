@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useEffect } from 'react'
+
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -11,8 +11,8 @@ import {
   Stethoscope,
   UserRound,
 } from 'lucide-react'
-import { getDefaultRoute } from '../components/ProtectedRoute.jsx'
 import { useSession } from '../context/SessionContext.jsx'
+import { getDefaultRoute } from '../components/ProtectedRoute.jsx'
 
 const ROLE_OPTIONS = [
   { id: 'patient', label: 'Patient', icon: UserRound },
@@ -24,14 +24,30 @@ const ROLE_OPTIONS = [
 export default function AuthPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login, register, loading, error, clearError, isAuthenticated, user } = useSession()
+
+  const {
+    login,
+    register,
+    loading,
+    error,
+    clearError,
+    isAuthenticated,
+    user
+  } = useSession()
+
   const [mode, setMode] = useState('login')
   const [role, setRole] = useState('patient')
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: ''
+  })
 
   useEffect(() => {
     if (isAuthenticated) {
-      const destination = location.state?.from?.pathname || getDefaultRoute(user?.role)
+      const destination =
+        location.state?.from?.pathname || getDefaultRoute(user?.role)
+
       navigate(destination, { replace: true })
     }
   }, [isAuthenticated, location.state, navigate, user?.role])
@@ -39,33 +55,25 @@ export default function AuthPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     clearError()
+
     try {
       const authenticatedUser = mode === 'register'
         ? await register(form)
         : await login(form.email, form.password, role)
-      const destination = location.state?.from?.pathname || getDefaultRoute(authenticatedUser.role)
+
+      const destination =
+        location.state?.from?.pathname ||
+        getDefaultRoute(authenticatedUser.role)
+
       navigate(destination, { replace: true })
     } catch {
       // SessionContext exposes the user-facing error.
     }
   }
 
-  const handleContinueAs = async (selectedRole) => {
+  const handleRoleChange = (selectedRole) => {
     setRole(selectedRole)
     clearError()
-    if (mode === 'register') return
-
-    try {
-      const authenticatedUser = await login(
-        `${selectedRole}@caresynapse.invalid`,
-        '123',
-        selectedRole
-      )
-      const destination = location.state?.from?.pathname || getDefaultRoute(authenticatedUser.role)
-      navigate(destination, { replace: true })
-    } catch {
-      // SessionContext exposes the user-facing error.
-    }
   }
 
   return (
@@ -77,7 +85,6 @@ export default function AuthPage() {
         className="w-full max-w-5xl overflow-hidden rounded-[36px] bg-cream-soft shadow-sm ring-1 ring-border-soft"
       >
         <div className="grid min-h-[600px] md:grid-cols-12">
-          {/* Left Espresso Panel — Minimal Blended Logo Only */}
           <div className="relative flex flex-col items-center justify-center overflow-hidden bg-espresso p-10 text-cream-soft md:col-span-5">
             <motion.div
               animate={{ scale: [1, 1.1, 1], opacity: [0.16, 0.26, 0.16] }}
@@ -96,12 +103,14 @@ export default function AuthPage() {
                 alt="CareSynapse"
                 className="h-44 w-44 object-contain mix-blend-lighten brightness-105 contrast-110 sm:h-52 sm:w-52"
               />
+
               <span
                 style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}
                 className="mt-2 text-3xl italic font-medium tracking-[0.06em] text-cream-soft/95 sm:text-4xl"
               >
                 Care<span className="font-semibold text-slate-lavender">Synapse</span>
               </span>
+
               <span className="mt-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.26em] text-cream/45">
                 <span className="h-px w-5 bg-cream/25" />
                 Clinical Care
@@ -110,9 +119,7 @@ export default function AuthPage() {
             </motion.div>
           </div>
 
-          {/* Right Form Panel */}
           <div className="flex flex-col justify-center p-8 md:col-span-7 sm:p-12">
-            {/* Mode Switcher */}
             <div>
               <div className="inline-flex rounded-full bg-card-warm p-1 ring-1 ring-border-soft">
                 {['login', 'register'].map((item) => (
@@ -125,7 +132,9 @@ export default function AuthPage() {
                       clearError()
                     }}
                     className={`relative rounded-full px-5 py-1.5 text-xs font-medium transition ${
-                      mode === item ? 'text-cream-soft' : 'text-ink-muted hover:text-ink'
+                      mode === item
+                        ? 'text-cream-soft'
+                        : 'text-ink-muted hover:text-ink'
                     }`}
                   >
                     {mode === item && (
@@ -135,6 +144,7 @@ export default function AuthPage() {
                         className="absolute inset-0 rounded-full bg-espresso"
                       />
                     )}
+
                     <span className="relative z-10">
                       {item === 'login' ? 'Sign In' : 'Create Account'}
                     </span>
@@ -154,6 +164,7 @@ export default function AuthPage() {
                 <h1 className="font-heading mt-7 text-4xl leading-tight text-ink sm:text-[42px]">
                   {mode === 'login' ? 'Welcome Back' : 'Create Account'}
                 </h1>
+
                 <p className="font-subhead mt-2 text-sm text-ink-muted">
                   {mode === 'login'
                     ? 'Enter your credentials and select your role below.'
@@ -175,6 +186,7 @@ export default function AuthPage() {
                     <label className="font-subhead mb-1.5 block text-xs text-ink">
                       Full Name
                     </label>
+
                     <input
                       type="text"
                       required
@@ -191,14 +203,16 @@ export default function AuthPage() {
                 <label className="font-subhead mb-1.5 block text-xs text-ink">
                   Email Address
                 </label>
+
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-ink-muted" />
+
                   <input
                     type="email"
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder={mode === 'register' ? 'you@example.com' : `${role}@caresynapse.invalid`}
+                    placeholder="you@example.com"
                     className="w-full rounded-2xl bg-card py-3 pl-10 pr-4 text-sm text-ink outline-none ring-1 ring-border-soft transition focus:ring-2 focus:ring-slate-lavender"
                   />
                 </div>
@@ -208,14 +222,16 @@ export default function AuthPage() {
                 <label className="font-subhead mb-1.5 block text-xs text-ink">
                   Password
                 </label>
+
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-ink-muted" />
+
                   <input
                     type="password"
                     required
+                    minLength={mode === 'register' ? 8 : undefined}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    minLength={mode === 'register' ? 8 : undefined}
                     placeholder="••••••••"
                     className="w-full rounded-2xl bg-card py-3 pl-10 pr-4 text-sm text-ink outline-none ring-1 ring-border-soft transition focus:ring-2 focus:ring-slate-lavender"
                   />
@@ -225,7 +241,7 @@ export default function AuthPage() {
               <p className="text-xs text-ink-muted">
                 {mode === 'register'
                   ? 'Patient self-registration only. Staff accounts are managed by an administrator.'
-                  : `Simulated demo login: ${role}@caresynapse.invalid · password 123`}
+                  : 'Enter the email and password associated with your account.'}
               </p>
 
               <AnimatePresence>
@@ -246,22 +262,25 @@ export default function AuthPage() {
                 whileTap={{ scale: 0.985 }}
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-espresso py-3.5 text-sm font-medium text-cream-soft shadow-sm transition hover:bg-espresso-soft"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-espresso py-3.5 text-sm font-medium text-cream-soft shadow-sm transition hover:bg-espresso-soft disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading
-                  ? mode === 'register' ? 'Creating Account…' : 'Signing In…'
+                  ? mode === 'register'
+                    ? 'Creating Account…'
+                    : 'Signing In…'
                   : mode === 'login'
-                  ? `Sign In as ${role.charAt(0).toUpperCase() + role.slice(1)}`
-                  : 'Create Patient Account'}
+                    ? `Sign In as ${role.charAt(0).toUpperCase() + role.slice(1)}`
+                    : 'Create Patient Account'}
+
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </form>
 
-            {/* Bottom Continue-As Role Selector */}
             <div className="mt-8 border-t border-border-soft pt-5">
               <p className="font-subhead mb-3 text-xs uppercase tracking-[0.14em] text-ink-muted">
-                Continue As
+                Select Your Role
               </p>
+
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(mode === 'register'
                   ? ROLE_OPTIONS.filter((option) => option.id === 'patient')
@@ -269,13 +288,14 @@ export default function AuthPage() {
                 ).map((option) => {
                   const Icon = option.icon
                   const active = role === option.id
+
                   return (
                     <motion.button
                       key={option.id}
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.97 }}
                       type="button"
-                      onClick={() => handleContinueAs(option.id)}
+                      onClick={() => handleRoleChange(option.id)}
                       disabled={loading}
                       className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs transition ${
                         active

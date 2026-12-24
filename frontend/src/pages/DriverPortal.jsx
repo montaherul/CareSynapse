@@ -5,6 +5,7 @@ import useAmbulanceSocket from '../hooks/useAmbulanceSocket.js';
 import useApiTask from '../hooks/useApiTask.js';
 import {
   acceptAmbulanceRequest,
+  getDriverOnline,
   getAmbulanceRequests,
   getOpenAmbulanceRequests,
   setDriverOnline,
@@ -44,16 +45,22 @@ function RequestCard({ request, assigned, runningId, online, onAccept, onStatus 
       </div>
 
       <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-        {Object.entries(request)
-          .filter(([key]) => !['id', 'status', 'created_at', 'updated_at'].includes(key))
-          .map(([key, value]) => (
-            <div key={key}>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{key.replaceAll('_', ' ')}</dt>
-              <dd className="mt-1 break-words text-slate-700">
-                {value === null || value === undefined ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value)}
-              </dd>
-            </div>
-          ))}
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Request ID</dt>
+          <dd className="mt-1 break-all text-slate-700">{request.id ?? '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pickup</dt>
+          <dd className="mt-1 break-words text-slate-700">{request.pickup_text ?? 'Not provided'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Destination</dt>
+          <dd className="mt-1 break-words text-slate-700">{request.destination_facility_id ?? 'Not provided'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">ETA</dt>
+          <dd className="mt-1 text-slate-700">{request.eta_minutes == null ? 'Not provided' : `${request.eta_minutes} min`}</dd>
+        </div>
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -96,6 +103,7 @@ export default function DriverPortal() {
   const { user } = useSession();
   const openTask = useApiTask([]);
   const assignedTask = useApiTask([]);
+  const availabilityTask = useApiTask(null);
   const [online, setOnline] = useState(null);
   const [availabilityError, setAvailabilityError] = useState('');
   const [success, setSuccess] = useState('');
@@ -104,11 +112,15 @@ export default function DriverPortal() {
   const [runningAvailability, setRunningAvailability] = useState(false);
 
   const refreshRequests = useCallback(async () => {
-    await Promise.all([
+    const [, , availabilityResult] = await Promise.all([
       openTask.execute(getOpenAmbulanceRequests),
-      assignedTask.execute(getAmbulanceRequests)
+      assignedTask.execute(getAmbulanceRequests),
+      availabilityTask.execute(getDriverOnline)
     ]);
-  }, [openTask.execute, assignedTask.execute]);
+    if (availabilityResult?.ok && typeof availabilityResult.data?.online === 'boolean') {
+      setOnline(availabilityResult.data.online);
+    }
+  }, [openTask.execute, assignedTask.execute, availabilityTask.execute]);
 
   useEffect(() => {
     refreshRequests();
@@ -190,8 +202,8 @@ export default function DriverPortal() {
     }
   }
 
-  const loading = openTask.loading || assignedTask.loading;
-  const error = openTask.error || assignedTask.error;
+  const loading = openTask.loading || assignedTask.loading || availabilityTask.loading;
+  const error = openTask.error || assignedTask.error || availabilityTask.error;
 
   return (
     <AppShell>
@@ -230,7 +242,13 @@ export default function DriverPortal() {
             <div>
               <h2 className="text-lg font-semibold">Availability</h2>
               <p className="mt-1 text-sm text-slate-600">
-                {online === null ? 'Availability not loaded; use the controls to update.' : online ? 'Online' : 'Offline'}
+                {availabilityTask.loading
+                  ? 'Loading availability...'
+                  : online === null
+                    ? 'Availability unavailable'
+                    : online
+                      ? 'Online — available to accept trips'
+                      : 'Offline — go online to accept trips'}
               </p>
             </div>
             <div className="flex gap-2">

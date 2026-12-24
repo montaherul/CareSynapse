@@ -356,6 +356,19 @@ export async function setDriverOnline(user, online) {
   return driver;
 }
 
+export async function getDriverOnline(user) {
+  if (user?.role !== 'driver') {
+    await logDenied(user, null, 'insufficient_role');
+    throw new HttpError(403, 'Only drivers can read driver availability.');
+  }
+  const driver = await getDriverById(user.id);
+  if (!driver) {
+    await logDenied(user, null, 'driver_not_found');
+    throw new HttpError(404, 'Driver not found.');
+  }
+  return { online: Boolean(driver.is_online) };
+}
+
 export function getServiceError(error) {
   if (error instanceof HttpError) return { status: error.status, message: error.message };
   return { status: 500, message: 'Internal server error.' };
