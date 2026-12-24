@@ -24,9 +24,9 @@ function topLevelArray(value) {
   return null;
 }
 
-function DataCard({ title, children }) {
+function DataCard({ id, title, children }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <section id={id} className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -222,7 +222,7 @@ export default function AdminDashboard() {
 
   return (
     <AppShell>
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <section id="admin-overview" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-teal">Admin Dashboard</p>
@@ -279,7 +279,7 @@ export default function AdminDashboard() {
         )}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <DataCard title="Capacity board">
+          <DataCard id="admin-capacity" title="Capacity board">
             {capacity.length === 0 ? (
               <EmptyState message="No capacity records were returned." />
             ) : (
@@ -315,7 +315,7 @@ export default function AdminDashboard() {
             )}
           </DataCard>
 
-          <DataCard title="Ambulance activity">
+          <DataCard id="admin-ambulance" title="Ambulance activity">
             {ambulanceRequests.length === 0 ? (
               <EmptyState message="No ambulance requests were returned." />
             ) : (
@@ -340,7 +340,7 @@ export default function AdminDashboard() {
             )}
           </DataCard>
 
-          <DataCard title="Referrals">
+          <DataCard id="admin-referrals" title="Referrals">
             {referrals.length === 0 ? (
               <EmptyState message="No referrals were returned." />
             ) : (
@@ -365,7 +365,7 @@ export default function AdminDashboard() {
             )}
           </DataCard>
 
-          <DataCard title="Patient links">
+          <DataCard id="admin-links" title="Patient links">
             {patientLinks.length === 0 ? (
               <EmptyState message="No patient links were returned." />
             ) : (
@@ -422,7 +422,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <DataCard title="Audit logs">
+          <DataCard id="admin-audit" title="Audit logs">
             {auditEntries.length === 0 ? (
               <EmptyState message="No audit log entries were returned." />
             ) : (
@@ -464,7 +464,7 @@ export default function AdminDashboard() {
           </DataCard>
 
           <div className="space-y-6">
-            <DataCard title="Demand forecast action">
+            <DataCard id="admin-forecast" title="Demand forecast action">
               <form className="mt-4" onSubmit={handleForecast}>
                 <label className="block text-sm font-semibold text-slate-700" htmlFor="forecast-series">
                   Numeric demand series
@@ -497,7 +497,7 @@ export default function AdminDashboard() {
               )}
             </DataCard>
 
-            <DataCard title="Duplicate-record match action">
+            <DataCard id="admin-matching" title="Duplicate-record match action">
               <form className="mt-4 space-y-3" onSubmit={handleMatch}>
                 <label className="block">
                   <span className="mb-1 block text-sm font-semibold text-slate-700">Record A</span>

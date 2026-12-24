@@ -1,7 +1,10 @@
+const API_BASE = ''
+
 async function requestAuth(path, payload, fetchImpl) {
+  const url = path.startsWith('http') ? path : `${API_BASE}${path}`
   let response
   try {
-    response = await fetchImpl(path, {
+    response = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

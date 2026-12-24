@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api.js';
 
@@ -24,22 +25,20 @@ export function SessionProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function login(email, password, expectedRole) {
+  async function createSession(path, payload, expectedRole) {
     setLoading(true);
     setError('');
 
     try {
-      const result = await apiFetch('/auth/login', {
+      const result = await apiFetch(path, {
         method: 'POST',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify(payload)
       });
 
       if (!result?.token || !result?.user) {
-        throw new Error('The login response did not include authentication details.');
+        throw new Error('The account response did not include authentication details.');
       }
 
-      sessionStorage.setItem(TOKEN_KEY, result.token);
-      sessionStorage.setItem(USER_KEY, JSON.stringify(result.user));
       if (expectedRole && result.user.role !== expectedRole) {
         sessionStorage.removeItem(TOKEN_KEY);
         sessionStorage.removeItem(USER_KEY);
@@ -47,15 +46,33 @@ export function SessionProvider({ children }) {
         setUser(null);
         throw new Error(`This account is for ${result.user.role}. Select that role and try again.`);
       }
+
+      sessionStorage.setItem(TOKEN_KEY, result.token);
+      sessionStorage.setItem(USER_KEY, JSON.stringify(result.user));
       setToken(result.token);
       setUser(result.user);
       return result.user;
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Unable to sign in.');
+      setError(requestError instanceof Error ? requestError.message : 'Unable to access this account.');
       throw requestError;
     } finally {
       setLoading(false);
     }
+  }
+
+  function login(email, password, expectedRole) {
+    return createSession('/auth/login', {
+      email: email.trim().toLowerCase(),
+      password
+    }, expectedRole);
+  }
+
+  function register({ name, email, password }) {
+    return createSession('/auth/register', {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      password
+    }, 'patient');
   }
 
   function logout() {
@@ -77,6 +94,7 @@ export function SessionProvider({ children }) {
     error,
     isAuthenticated: Boolean(token && user),
     login,
+    register,
     logout,
     clearError
   }), [token, user, loading, error]);

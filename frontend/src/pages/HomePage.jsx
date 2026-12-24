@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import DoctorDashboard from './DoctorDashboard'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
+import { useSession } from '../context/SessionContext.jsx'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
@@ -111,10 +112,12 @@ const SECTION_META = [
   { key: 'report', label: 'Test report', dateLabel: 'Test / report date', icon: FlaskConical },
 ]
 
-export default function HomePage() {
+export default function HomePage({ user: sessionUser }) {
   const navigate = useNavigate()
+  const { logout } = useSession()
 
   const user = (() => {
+    if (sessionUser) return sessionUser
     try {
       return JSON.parse(localStorage.getItem('caresynapse_user') || '{}')
     } catch {
@@ -385,8 +388,7 @@ export default function HomePage() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('caresynapse_user')
-    localStorage.removeItem('caresynapse_token')
+    logout()
     navigate('/')
   }
 

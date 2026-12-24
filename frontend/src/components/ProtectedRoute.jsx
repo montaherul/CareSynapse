@@ -4,7 +4,8 @@ import { useSession } from '../context/SessionContext.jsx';
 export function getDefaultRoute(role) {
   if (role === 'driver') return '/driver';
   if (role === 'admin') return '/admin';
-  if (role === 'patient' || role === 'doctor') return '/referral';
+  if (role === 'patient') return '/home';
+  if (role === 'doctor') return '/doctor';
   return '/';
 }
 
