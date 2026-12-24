@@ -233,10 +233,6 @@ export default function AdminDashboard({ user = {} }) {
     }
     window.location.replace('/login')
   }
-    navigate('/login', { replace: true })
-  }
-
-  const serif = { fontFamily: "'Cormorant Garamond', Georgia, serif" }
 
   return (
     <div className="min-h-screen bg-[#F4F1EB] text-[#1E1715] flex flex-col lg:flex-row">
