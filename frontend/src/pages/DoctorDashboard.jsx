@@ -24,6 +24,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react'
+import CareAssistant from '../components/CareAssistant.jsx'
 
 const formatDoctorName = (rawName) => {
   const clean = (rawName || 'Doctor').trim().replace(/^dr\.?\s+/i, '')
@@ -992,6 +993,7 @@ export default function DoctorDashboard({ user }) {
           </div>
         </div>
       )}
+      <CareAssistant />
     </div>
   )
 }

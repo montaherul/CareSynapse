@@ -14,7 +14,7 @@ import {
   matchPatients,
   rejectPatientLink
 } from '../services/careSynapseApi.js';
-
+import CareAssistant from '../components/CareAssistant.jsx';
 function topLevelArray(value) {
   if (Array.isArray(value)) return value;
   if (!value || typeof value !== 'object') return null;
@@ -539,6 +539,7 @@ export default function AdminDashboard() {
           </div>
         </div>
       </section>
+      <CareAssistant />
     </AppShell>
   );
 }
