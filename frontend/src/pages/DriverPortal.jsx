@@ -5,8 +5,8 @@ import useAmbulanceSocket from '../hooks/useAmbulanceSocket.js';
 import useApiTask from '../hooks/useApiTask.js';
 import {
   acceptAmbulanceRequest,
-  getDriverOnline,
   getAmbulanceRequests,
+  getDriverOnline,
   getOpenAmbulanceRequests,
   setDriverOnline,
   updateAmbulanceStatus
@@ -21,80 +21,228 @@ function topLevelArray(value) {
   return null;
 }
 
-function RequestCard({ request, assigned, runningId, online, onAccept, onStatus }) {
+function formatStatus(status) {
+  const labels = {
+    requested: 'Requested',
+    accepted: 'Accepted',
+    on_the_way: 'On the way',
+    picked_up: 'Patient picked up',
+    reached: 'Completed',
+    cancelled: 'Cancelled'
+  };
+  return labels[status] || (status ? String(status).replaceAll('_', ' ') : 'Unknown');
+}
+
+function StatCard({ label, value, detail, accent = false }) {
+  return (
+    <article className={`rounded-2xl border p-5 ${accent ? 'border-slate-lavender/40 bg-slate-lavender/10' : 'border-border-soft bg-card-warm'}`}>
+      <p className="font-subhead text-xs uppercase tracking-[0.14em] text-ink-muted">{label}</p>
+      <p className="font-heading mt-2 text-3xl font-semibold text-ink">{value}</p>
+      {detail && <p className="mt-1 text-xs text-ink-muted">{detail}</p>}
+    </article>
+  );
+}
+
+function RequestCard({ request, runningId, online, onAccept }) {
   const id = request.id;
-  const status = request.status;
+  const unavailable = 'Not provided';
+
+  return (
+    <article className="rounded-2xl border border-border-soft bg-card-warm p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Ambulance request</p>
+          <h3 className="mt-1 break-all text-base font-semibold text-ink">{id || 'Unknown request ID'}</h3>
+        </div>
+        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+          {formatStatus(request.status)}
+        </span>
+      </div>
+
+      <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Pickup</dt>
+          <dd className="mt-1 text-ink">{request.pickup_text || unavailable}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Destination</dt>
+          <dd className="mt-1 break-words text-ink">{request.destination_facility_id || unavailable}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Priority</dt>
+          <dd className="mt-1 text-ink">{request.priority || unavailable}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">ETA</dt>
+          <dd className="mt-1 text-ink">{request.eta_minutes == null ? unavailable : `${request.eta_minutes} minutes`}</dd>
+        </div>
+      </dl>
+
+      <button
+        type="button"
+        disabled={runningId === id || online !== true}
+        onClick={() => onAccept(id)}
+        className="mt-5 w-full rounded-full bg-espresso px-5 py-3 text-sm font-semibold text-cream-soft transition hover:bg-espresso-soft disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {runningId === id ? 'Accepting trip...' : 'Accept Trip'}
+      </button>
+      {online !== true && (
+        <p className="mt-2 text-center text-xs text-amber-800">Go online to accept this request.</p>
+      )}
+    </article>
+  );
+}
+
+function TripProgress({ status }) {
+  const steps = [
+    { key: 'accepted', label: 'Accepted' },
+    { key: 'on_the_way', label: 'On the way' },
+    { key: 'picked_up', label: 'Patient picked up' },
+    { key: 'reached', label: 'Completed' }
+  ];
+  const statusIndex = {
+    accepted: 0,
+    on_the_way: 1,
+    picked_up: 2,
+    reached: 3
+  }[status] ?? -1;
+
+  return (
+    <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Trip progress">
+      {steps.map((step, index) => {
+        const complete = index <= statusIndex;
+        return (
+          <li key={step.key} className="flex items-center gap-2">
+            <span
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                complete ? 'bg-slate-lavender text-white' : 'bg-card text-ink-muted ring-1 ring-border-soft'
+              }`}
+            >
+              {index + 1}
+            </span>
+            <span className={`text-xs ${complete ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+              {step.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ActiveTripCard({ trip, runningId, onStatus }) {
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const nextStatus = {
     accepted: 'on_the_way',
     on_the_way: 'picked_up',
     picked_up: 'reached'
-  }[status];
+  }[trip.status];
+
+  const nextLabel = {
+    on_the_way: 'Mark arrived at pickup',
+    picked_up: 'Mark patient picked up',
+    reached: 'Mark completed'
+  }[nextStatus];
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4">
+    <article className="rounded-2xl border border-slate-lavender/35 bg-card-warm p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-semibold">Request {id ?? 'Unknown ID'}</p>
-          <p className="mt-1 text-sm capitalize text-slate-600">
-            Status: {status ?? 'Unknown'}
-          </p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Active trip</p>
+          <h3 className="mt-1 break-all text-base font-semibold text-ink">{trip.id}</h3>
         </div>
-        <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
-          Simulated
+        <span className="rounded-full bg-slate-lavender/15 px-3 py-1 text-xs font-semibold text-slate-lavender">
+          {formatStatus(trip.status)}
         </span>
       </div>
 
-      <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+      <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Request ID</dt>
-          <dd className="mt-1 break-all text-slate-700">{request.id ?? '—'}</dd>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Pickup</dt>
+          <dd className="mt-1 text-ink">{trip.pickup_text || 'Not provided'}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pickup</dt>
-          <dd className="mt-1 break-words text-slate-700">{request.pickup_text ?? 'Not provided'}</dd>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Destination</dt>
+          <dd className="mt-1 break-words text-ink">{trip.destination_facility_id || 'Not provided'}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Destination</dt>
-          <dd className="mt-1 break-words text-slate-700">{request.destination_facility_id ?? 'Not provided'}</dd>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">ETA</dt>
+          <dd className="mt-1 text-ink">{trip.eta_minutes == null ? 'Not provided' : `${trip.eta_minutes} minutes`}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">ETA</dt>
-          <dd className="mt-1 text-slate-700">{request.eta_minutes == null ? 'Not provided' : `${request.eta_minutes} min`}</dd>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</dt>
+          <dd className="mt-1 text-ink">{formatStatus(trip.status)}</dd>
         </div>
       </dl>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {!assigned && status === 'requested' && (
+      <TripProgress status={trip.status} />
+
+      <div className="mt-5 flex flex-wrap gap-3">
+        {nextStatus && (
           <button
             type="button"
-            disabled={runningId === id || online !== true}
-            onClick={() => onAccept(id)}
-            className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={runningId === trip.id}
+            onClick={() => onStatus(trip.id, nextStatus)}
+            className="rounded-full bg-espresso px-5 py-3 text-sm font-semibold text-cream-soft disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {runningId === id ? 'Accepting...' : 'Accept trip'}
+            {runningId === trip.id ? 'Updating...' : nextLabel}
           </button>
         )}
-        {assigned && nextStatus && (
-          <button
-            type="button"
-            disabled={runningId === id}
-            onClick={() => onStatus(id, nextStatus)}
-            className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {runningId === id ? 'Updating...' : `Mark ${nextStatus.replaceAll('_', ' ')}`}
-          </button>
-        )}
-        {assigned && (status === 'requested' || status === 'accepted') && (
-          <button
-            type="button"
-            disabled={runningId === id}
-            onClick={() => onStatus(id, 'cancelled')}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Cancel
-          </button>
+        {(trip.status === 'requested' || trip.status === 'accepted') && (
+          confirmCancel ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-urgent/30 bg-urgent/5 px-3 py-2">
+              <span className="text-xs font-semibold text-urgent">Cancel this trip?</span>
+              <button
+                type="button"
+                disabled={runningId === trip.id}
+                onClick={() => {
+                  onStatus(trip.id, 'cancelled');
+                  setConfirmCancel(false);
+                }}
+                className="rounded-full bg-urgent px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                Confirm cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmCancel(false)}
+                className="rounded-full border border-border-soft px-4 py-2 text-xs font-semibold text-ink"
+              >
+                Keep trip
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={runningId === trip.id}
+              onClick={() => setConfirmCancel(true)}
+              className="rounded-full border border-urgent/40 px-5 py-3 text-sm font-semibold text-urgent disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel trip
+            </button>
+          )
         )}
       </div>
+    </article>
+  );
+}
+
+function HistoryRow({ trip }) {
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-border-soft bg-card-warm p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="break-all text-sm font-semibold text-ink">{trip.id}</p>
+        <p className="mt-1 text-xs text-ink-muted">
+          {trip.pickup_text || 'Pickup not provided'} → {trip.destination_facility_id || 'Destination not provided'}
+        </p>
+      </div>
+      <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${
+        trip.status === 'reached'
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-slate-100 text-slate-700'
+      }`}>
+        {formatStatus(trip.status)}
+      </span>
     </article>
   );
 }
@@ -105,7 +253,6 @@ export default function DriverPortal() {
   const assignedTask = useApiTask([]);
   const availabilityTask = useApiTask(null);
   const [online, setOnline] = useState(null);
-  const [availabilityError, setAvailabilityError] = useState('');
   const [success, setSuccess] = useState('');
   const [actionError, setActionError] = useState('');
   const [runningId, setRunningId] = useState(null);
@@ -126,9 +273,7 @@ export default function DriverPortal() {
     refreshRequests();
   }, [refreshRequests]);
 
-  const socketStatus = useAmbulanceSocket(() => {
-    refreshRequests();
-  });
+  const socketStatus = useAmbulanceSocket(() => refreshRequests());
 
   const openRequests = useMemo(
     () => topLevelArray(openTask.data) ?? [],
@@ -141,17 +286,27 @@ export default function DriverPortal() {
   );
 
   const assignedTrips = useMemo(
-    () => allRequests.filter((request) =>
-      request?.driver_id === user?.id &&
-      request.status !== 'cancelled' &&
-      request.status !== 'reached'
+    () => allRequests.filter((trip) =>
+      trip?.driver_id === user?.id &&
+      ['accepted', 'on_the_way', 'picked_up'].includes(trip.status)
     ),
     [allRequests, user?.id]
   );
 
+  const tripHistory = useMemo(
+    () => allRequests
+      .filter((trip) => trip?.driver_id === user?.id && ['reached', 'cancelled'].includes(trip.status))
+      .sort((a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || ''))),
+    [allRequests, user?.id]
+  );
+
+  const completedCount = tripHistory.filter((trip) => trip.status === 'reached').length;
+  const loading = openTask.loading || assignedTask.loading || availabilityTask.loading;
+  const error = openTask.error || assignedTask.error || availabilityTask.error || actionError;
+
   async function handleAvailability(nextOnline) {
     setRunningAvailability(true);
-    setAvailabilityError('');
+    setActionError('');
     setSuccess('');
     try {
       const result = await setDriverOnline(nextOnline);
@@ -160,9 +315,9 @@ export default function DriverPortal() {
       } else {
         setOnline(nextOnline);
       }
-      setSuccess(nextOnline ? 'Driver availability set to online.' : 'Driver availability set to offline.');
-    } catch (error) {
-      setAvailabilityError(error instanceof Error ? error.message : 'Unable to update availability.');
+      setSuccess(nextOnline ? 'Availability updated: you are now online.' : 'Availability updated: you are now offline.');
+    } catch (requestError) {
+      setActionError(requestError instanceof Error ? requestError.message : 'Unable to update availability.');
     } finally {
       setRunningAvailability(false);
     }
@@ -170,7 +325,7 @@ export default function DriverPortal() {
 
   async function handleAccept(requestId) {
     if (online !== true) {
-      setActionError('Go online before accepting ambulance trips.');
+      setActionError('Go online before accepting a trip.');
       return;
     }
     setRunningId(requestId);
@@ -178,10 +333,10 @@ export default function DriverPortal() {
     setSuccess('');
     try {
       await acceptAmbulanceRequest(requestId);
-      setSuccess('Ambulance request accepted.');
+      setSuccess('Trip accepted successfully.');
       await refreshRequests();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Unable to accept the request.');
+    } catch (requestError) {
+      setActionError(requestError instanceof Error ? requestError.message : 'Unable to accept the trip.');
     } finally {
       setRunningId(null);
     }
@@ -193,98 +348,108 @@ export default function DriverPortal() {
     setSuccess('');
     try {
       await updateAmbulanceStatus(requestId, status);
-      setSuccess(`Trip status updated to ${status.replaceAll('_', ' ')}.`);
+      setSuccess(status === 'cancelled'
+        ? 'Trip cancelled.'
+        : `Trip updated to ${formatStatus(status).toLowerCase()}.`);
       await refreshRequests();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Unable to update trip status.');
+    } catch (requestError) {
+      setActionError(requestError instanceof Error ? requestError.message : 'Unable to update the trip.');
     } finally {
       setRunningId(null);
     }
   }
 
-  const loading = openTask.loading || assignedTask.loading || availabilityTask.loading;
-  const error = openTask.error || assignedTask.error || availabilityTask.error;
-
   return (
     <AppShell>
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-teal">Driver Portal</p>
-            <h1 className="mt-1 text-3xl font-semibold">Ambulance coordination</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Live connection: {socketStatus}
-            </p>
+      <section className="raisa-driver mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        <header className="rounded-3xl border border-border-soft bg-card-warm p-5 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Driver workspace</p>
+              <h1 className="font-heading mt-2 text-3xl font-semibold text-ink sm:text-4xl">
+                {user?.name || 'Driver'}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-semibold ${
+                  online ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
+                }`}>
+                  <span className={`h-2 w-2 rounded-full ${online ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  {online ? 'Online' : 'Offline'}
+                </span>
+                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-semibold ${
+                  socketStatus === 'connected'
+                    ? 'bg-slate-lavender/10 text-slate-lavender'
+                    : 'bg-urgent/10 text-urgent'
+                }`}>
+                  <span className="h-2 w-2 rounded-full bg-current" />
+                  {socketStatus === 'connected' ? 'Live updates' : socketStatus === 'error' ? 'Realtime unavailable' : 'Realtime disconnected'}
+                </span>
+                {openRequests.length > 0 && (
+                  <span className="rounded-full bg-amber-100 px-3 py-1.5 font-semibold text-amber-800" aria-label={`${openRequests.length} open requests`}>
+                    {openRequests.length} notification{openRequests.length === 1 ? '' : 's'}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleAvailability(!online)}
+                disabled={runningAvailability || online === null}
+                className={`min-w-36 rounded-full px-6 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  online
+                    ? 'border border-urgent/40 bg-card text-urgent'
+                    : 'bg-espresso text-cream-soft'
+                }`}
+              >
+                {runningAvailability ? 'Updating...' : online ? 'Go Offline' : 'Go Online'}
+              </button>
+              <button
+                type="button"
+                onClick={refreshRequests}
+                disabled={loading}
+                className="rounded-full border border-border-soft bg-card px-4 py-3 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loading ? 'Refreshing...' : 'Refresh'}
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={refreshRequests}
-            disabled={loading}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
-        </div>
+        </header>
 
         {success && (
-          <div role="status" className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          <div role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
             {success}
           </div>
         )}
-        {(error || actionError || availabilityError) && (
-          <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error || actionError || availabilityError}
+        {error && (
+          <div role="alert" className="mt-5 rounded-2xl border border-urgent/30 bg-urgent/10 px-4 py-3 text-sm font-medium text-urgent">
+            {error}
           </div>
         )}
 
-        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold">Availability</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                {availabilityTask.loading
-                  ? 'Loading availability...'
-                  : online === null
-                    ? 'Availability unavailable'
-                    : online
-                      ? 'Online — available to accept trips'
-                      : 'Offline — go online to accept trips'}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => handleAvailability(true)}
-                disabled={runningAvailability}
-                className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Go online
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAvailability(false)}
-                disabled={runningAvailability}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Go offline
-              </button>
-            </div>
-          </div>
-        </section>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          <StatCard label="Available requests" value={openRequests.length} detail="Unassigned open trips" accent={openRequests.length > 0} />
+          <StatCard label="Active trips" value={assignedTrips.length} detail="Assigned to you" />
+          <StatCard label="Completed trips" value={completedCount} detail="Reached status in the latest 100 results" />
+        </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <section>
-            <h2 className="text-lg font-semibold">Open requests</h2>
-            {online !== true && (
-              <p className="mt-2 text-sm text-amber-800">
-                Go online before accepting trips.
-              </p>
-            )}
+        <div className="mt-6 grid gap-6 xl:grid-cols-2">
+          <section aria-labelledby="available-requests-heading">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Dispatch queue</p>
+                <h2 id="available-requests-heading" className="font-heading mt-1 text-2xl font-semibold text-ink">Available Ambulance Requests</h2>
+              </div>
+              <span className="text-xs text-ink-muted">{openRequests.length} available</span>
+            </div>
+
             {loading ? (
-              <p className="mt-4 text-sm text-slate-600">Loading open requests...</p>
+              <div className="mt-4 rounded-2xl border border-border-soft bg-card-warm p-6 text-sm text-ink-muted">Loading available requests...</div>
             ) : openRequests.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-5 text-sm text-slate-600">
-                No open ambulance requests.
+              <div className="mt-4 rounded-2xl border border-dashed border-border-soft bg-card-warm p-8 text-center">
+                <p className="font-semibold text-ink">No open ambulance requests</p>
+                <p className="mt-2 text-sm text-ink-muted">New unassigned requests will appear here automatically.</p>
               </div>
             ) : (
               <div className="mt-4 space-y-4">
@@ -292,35 +457,37 @@ export default function DriverPortal() {
                   <RequestCard
                     key={request.id}
                     request={request}
-                    assigned={false}
                     runningId={runningId}
                     online={online}
                     onAccept={handleAccept}
-                    onStatus={handleStatus}
                   />
                 ))}
               </div>
             )}
           </section>
 
-          <section>
-            <h2 className="text-lg font-semibold">Assigned trips</h2>
+          <section aria-labelledby="active-trip-heading">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Current assignment</p>
+                <h2 id="active-trip-heading" className="font-heading mt-1 text-2xl font-semibold text-ink">Active Trip</h2>
+              </div>
+            </div>
+
             {loading ? (
-              <p className="mt-4 text-sm text-slate-600">Loading assigned trips...</p>
+              <div className="mt-4 rounded-2xl border border-border-soft bg-card-warm p-6 text-sm text-ink-muted">Loading active trip...</div>
             ) : assignedTrips.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-5 text-sm text-slate-600">
-                No active assigned trips.
+              <div className="mt-4 rounded-2xl border border-dashed border-border-soft bg-card-warm p-8 text-center">
+                <p className="font-semibold text-ink">No active assigned trip</p>
+                <p className="mt-2 text-sm text-ink-muted">Accept an open request to begin a trip.</p>
               </div>
             ) : (
               <div className="mt-4 space-y-4">
-                {assignedTrips.map((request) => (
-                  <RequestCard
-                    key={request.id}
-                    request={request}
-                    assigned
+                {assignedTrips.map((trip) => (
+                  <ActiveTripCard
+                    key={trip.id}
+                    trip={trip}
                     runningId={runningId}
-                    online={online}
-                    onAccept={handleAccept}
                     onStatus={handleStatus}
                   />
                 ))}
@@ -328,6 +495,28 @@ export default function DriverPortal() {
             )}
           </section>
         </div>
+
+        <section className="mt-8" aria-labelledby="trip-history-heading">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Recent activity</p>
+              <h2 id="trip-history-heading" className="font-heading mt-1 text-2xl font-semibold text-ink">Trip History</h2>
+            </div>
+          </div>
+          {loading ? (
+            <div className="mt-4 rounded-2xl border border-border-soft bg-card-warm p-6 text-sm text-ink-muted">Loading trip history...</div>
+          ) : tripHistory.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-dashed border-border-soft bg-card-warm p-6 text-sm text-ink-muted">
+              No completed or cancelled trips are available in the current results.
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3">
+              {tripHistory.map((trip) => (
+                <HistoryRow key={trip.id} trip={trip} />
+              ))}
+            </div>
+          )}
+        </section>
       </section>
     </AppShell>
   );
