@@ -557,7 +557,7 @@ export default function HomePage({ user: sessionUser }) {
                 <button
                   type="button"
                   onClick={() => setShareOpen(true)}
-                  className="rounded-full bg-slate-lavender px-3.5 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
+                  className="whitespace-nowrap shrink-0 rounded-full bg-slate-lavender px-3.5 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
                 >
                   Emergency QR
                 </button>
@@ -585,7 +585,7 @@ export default function HomePage({ user: sessionUser }) {
       </motion.aside>
 
             {/* Main Content */}
-      <main data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain scroll-smooth bg-espresso">
+      <main data-lenis-prevent className="flex-1 min-w-0 w-full overflow-y-auto overscroll-contain scroll-smooth bg-espresso">
         {/* Curved Folder-Tab Top Navbar (Dark Espresso Strip + Curved Cream Title + Pill Tabs) */}
         <header className="relative flex flex-nowrap items-end justify-between gap-2 overflow-x-auto bg-espresso px-3 pt-3 lg:px-6 lg:gap-4">
           {/* Left: Toggle Sidebar Circle */}
@@ -601,7 +601,7 @@ export default function HomePage({ user: sessionUser }) {
           </div>
 
           {/* Center: Single Row of Moving Curved Folder-Tab Pills */}
-          <div className="flex flex-1 flex-wrap items-end gap-1.5 sm:gap-2">
+          <div className="flex flex-1 flex-nowrap items-end gap-1.5 overflow-x-auto sm:gap-2">
             {TOP_TABS.map((tab) => {
               const Icon = tab.icon
               const active = activeNav !== "settings" && activeTab === tab.id
@@ -615,7 +615,7 @@ export default function HomePage({ user: sessionUser }) {
                     else if (tab.id === "Trips") setActiveNav("ambulance")
                     else setActiveNav("dashboard")
                   }}
-                  className={`relative flex items-center gap-1.5 px-5 py-3 text-xs font-medium transition ${
+                  className={`relative flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs font-medium transition ${
                     active
                       ? "text-ink"
                       : "mb-2.5 rounded-full bg-cream-soft/80 py-2 text-espresso/80 hover:bg-cream-soft hover:text-espresso"
